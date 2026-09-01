@@ -1,0 +1,62 @@
+﻿@{
+    ViewData["Title"] = "登入";
+}
+
+<h1>員工登入</h1>
+
+<form asp-controller="Account"
+      asp-action="Login"
+      method="post">
+
+    @* 保留登入前要回去的網址 *@
+    <input type="hidden"
+           name="returnUrl"
+           value="@ViewData["ReturnUrl"]" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger mb-3">
+    </div>
+
+    <div class="mb-3">
+        <label for="EmployeeNo"
+               class="form-label">
+            員工編號
+        </label>
+
+        <input type="text"
+               id="EmployeeNo"
+               name="EmployeeNo"
+               class="form-control"
+               required />
+    </div>
+
+    <div class="mb-3">
+        <label for="Password"
+               class="form-label">
+            密碼
+        </label>
+
+        <input type="password"
+               id="Password"
+               name="Password"
+               class="form-control"
+               required />
+    </div>
+
+    <button type="submit"
+            class="btn btn-primary">
+        登入
+    </button>
+
+    <a asp-controller="Account"
+       asp-action="Register"
+       class="btn btn-secondary">
+        註冊帳號
+    </a>
+
+    <a asp-controller="Account"
+       asp-action="ForgotPassword">
+        忘記密碼？
+    </a>
+
+</form>

@@ -1,0 +1,21 @@
+﻿@{
+    ViewData["Title"] = "已完成簽到";
+}
+
+<div class="container mt-4">
+
+    <div class="alert alert-warning">
+        <h2>已完成簽到</h2>
+
+        <p>
+            您已經完成這門課程的簽到，無需再次簽到。
+        </p>
+    </div>
+
+    <a asp-controller="TrainingRegistration"
+       asp-action="MyRegistrations"
+       class="btn btn-primary">
+        返回我的課程
+    </a>
+
+</div>

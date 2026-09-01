@@ -1,0 +1,43 @@
+﻿@model TrainingSystem.Models.DTOs.DepartmentDto
+
+@{
+    ViewData["Title"] = "新增部門";
+}
+
+<h1>新增部門</h1>
+
+<div class="card">
+    <div class="card-body">
+
+        <form asp-action="Create" method="post">
+
+            <div class="mb-3">
+
+                <label asp-for="DepartmentName"
+                       class="form-label">
+                    部門名稱
+                </label>
+
+                <input asp-for="DepartmentName"
+                       class="form-control" />
+
+                <span asp-validation-for="DepartmentName"
+                      class="text-danger">
+                </span>
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary">
+                新增
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+                返回部門列表
+            </a>
+
+        </form>
+
+    </div>
+</div>

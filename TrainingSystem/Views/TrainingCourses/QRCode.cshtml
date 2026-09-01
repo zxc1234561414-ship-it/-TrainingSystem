@@ -1,0 +1,45 @@
+﻿@model TrainingSystem.Models.TrainingCourse
+
+@{
+    ViewData["Title"] = "課程 QR Code";
+}
+
+<h1>課程簽到 QR Code</h1>
+
+<hr />
+
+<h3>@Model.CourseName</h3>
+
+<p>
+    <strong>日期：</strong>
+    @Model.CourseDate
+</p>
+
+<p>
+    <strong>時間：</strong>
+    @Model.StartTime - @Model.EndTime
+</p>
+
+<p>
+    <strong>地點：</strong>
+    @Model.Location
+</p>
+
+<hr />
+
+<div class="text-center">
+
+    <h4>請使用手機掃描 QR Code 進行簽到</h4>
+
+    <img src="data:image/png;base64,@ViewBag.QrCodeImage"
+         style="width:400px;"
+         alt="課程簽到 QR Code" />
+
+</div>
+
+<br />
+
+<a asp-action="Index"
+   class="btn btn-secondary">
+    返回課程管理
+</a>

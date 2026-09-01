@@ -1,0 +1,62 @@
+﻿@model TrainingSystem.Models.DTOs.TrainingRegistrationCreateDto
+
+@{
+    ViewData["Title"] = "課程報名";
+
+    var course = ViewBag.Course as TrainingSystem.Models.TrainingCourse;
+}
+
+<h1>課程報名</h1>
+
+<div class="card">
+    <div class="card-body">
+
+        <h3>@course.CourseName</h3>
+
+        <hr />
+
+        <p>
+            <strong>日期：</strong>
+            @course.CourseDate.ToString("yyyy/MM/dd")
+        </p>
+
+        <p>
+            <strong>時間：</strong>
+            @course.StartTime.ToString("HH:mm")
+            -
+            @course.EndTime.ToString("HH:mm")
+        </p>
+
+        <p>
+            <strong>地點：</strong>
+            @course.Location
+        </p>
+
+        <p>
+            <strong>說明：</strong>
+            @course.Description
+        </p>
+
+        <hr />
+
+        <form asp-action="Create" method="post">
+
+            <input type="hidden"
+                   asp-for="CourseId" />
+
+            <button type="submit"
+                    class="btn btn-primary">
+                確認報名
+            </button>
+
+            <a asp-controller="Course"
+               asp-action="Details"
+               asp-route-id="@course.CourseId"
+               class="btn btn-secondary">
+                返回
+            </a>
+
+        </form>
+
+    </div>
+</div>

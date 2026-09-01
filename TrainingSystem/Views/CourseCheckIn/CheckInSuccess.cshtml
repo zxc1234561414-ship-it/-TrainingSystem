@@ -1,0 +1,47 @@
+﻿@model TrainingSystem.Models.TrainingRecord
+
+@{
+    ViewData["Title"] = "簽到成功";
+}
+
+<div class="container">
+
+    <div class="alert alert-success">
+        <h2>簽到成功！</h2>
+
+        <p>
+            您已完成本次課程簽到。
+        </p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+
+            <p>
+                <strong>簽到時間：</strong>
+                @Model.CheckInTime.ToString("yyyy/MM/dd HH:mm:ss")
+            </p>
+
+            <p>
+                <strong>出席狀態：</strong>
+                @Model.AttendanceStatus
+            </p>
+
+            <p>
+                <strong>認列時數：</strong>
+                @Model.RecognizedHours.ToString("0.##")
+                小時
+            </p>
+
+        </div>
+    </div>
+
+    <br />
+
+    <a asp-controller="Course"
+       asp-action="List"
+       class="btn btn-primary">
+        返回課程列表
+    </a>
+
+</div>

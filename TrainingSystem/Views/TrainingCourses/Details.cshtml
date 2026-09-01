@@ -1,0 +1,91 @@
+﻿@model TrainingSystem.Models.TrainingCourse
+
+@{
+    ViewData["Title"] = "課程詳細資料";
+}
+
+<h1>課程詳細資料</h1>
+
+<div>
+    <h4>教育訓練課程</h4>
+    <hr />
+
+    <dl class="row">
+
+        <dt class="col-sm-3">
+            課程名稱
+        </dt>
+        <dd class="col-sm-9">
+            @Model.CourseName
+        </dd>
+
+        <dt class="col-sm-3">
+            課程說明
+        </dt>
+        <dd class="col-sm-9">
+            @Model.Description
+        </dd>
+
+        <dt class="col-sm-3">
+            課程日期
+        </dt>
+        <dd class="col-sm-9">
+            @Model.CourseDate
+        </dd>
+
+        <dt class="col-sm-3">
+            開始時間
+        </dt>
+        <dd class="col-sm-9">
+            @Model.StartTime
+        </dd>
+
+        <dt class="col-sm-3">
+            結束時間
+        </dt>
+        <dd class="col-sm-9">
+            @Model.EndTime
+        </dd>
+
+        <dt class="col-sm-3">
+            上課地點
+        </dt>
+        <dd class="col-sm-9">
+            @Model.Location
+        </dd>
+
+        <dt class="col-sm-3">
+            最大人數
+        </dt>
+        <dd class="col-sm-9">
+            @Model.Capacity
+        </dd>
+
+        <dt class="col-sm-3">
+            狀態
+        </dt>
+        <dd class="col-sm-9">
+            @(Model.IsActive ? "啟用" : "停用")
+        </dd>
+
+        <dt class="col-sm-3">
+            建立時間
+        </dt>
+        <dd class="col-sm-9">
+            @Model.CreatedAt
+        </dd>
+
+    </dl>
+</div>
+
+<div>
+    <a asp-action="Index" class="btn btn-secondary">
+        返回
+    </a>
+
+    <a asp-action="Edit"
+       asp-route-id="@Model.CourseId"
+       class="btn btn-primary">
+        修改
+    </a>
+</div>

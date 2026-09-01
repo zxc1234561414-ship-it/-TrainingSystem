@@ -1,0 +1,58 @@
+﻿@model TrainingSystem.Models.DTOs.DepartmentDto
+
+@{
+    ViewData["Title"] = "編輯部門";
+}
+
+<h1>編輯部門</h1>
+
+<div class="card">
+    <div class="card-body">
+
+        <form asp-action="Edit" method="post">
+
+            <input type="hidden"
+                   asp-for="DepartmentId" />
+
+            <div class="mb-3">
+
+                <label asp-for="DepartmentName"
+                       class="form-label">
+                    部門名稱
+                </label>
+
+                <input asp-for="DepartmentName"
+                       class="form-control" />
+
+                <span asp-validation-for="DepartmentName"
+                      class="text-danger">
+                </span>
+
+            </div>
+
+            <div class="form-check mb-3">
+
+                <input asp-for="IsActive"
+                       class="form-check-input" />
+
+                <label asp-for="IsActive"
+                       class="form-check-label">
+                    部門啟用
+                </label>
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary">
+                儲存
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+                返回部門列表
+            </a>
+
+        </form>
+
+    </div>
+</div>

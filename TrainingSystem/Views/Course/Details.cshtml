@@ -1,0 +1,69 @@
+﻿@model TrainingSystem.Models.DTOs.TrainingCourseDetailsDto
+
+@{
+    ViewData["Title"] = "課程詳細資料";
+}
+
+<h1>課程詳細資料</h1>
+
+<div class="card">
+    <div class="card-body">
+
+        <h3 class="card-title">
+            @Model.CourseName
+        </h3>
+
+        <hr />
+
+        <p>
+            <strong>課程說明：</strong>
+            @Model.Description
+        </p>
+
+        <p>
+            <strong>課程日期：</strong>
+            @Model.CourseDate.ToString("yyyy/MM/dd")
+        </p>
+
+        <p>
+            <strong>上課時間：</strong>
+            @Model.StartTime.ToString("HH:mm")
+            -
+            @Model.EndTime.ToString("HH:mm")
+        </p>
+
+        <p>
+            <strong>課程時數：</strong>
+            @Model.CourseHours.ToString("0.##") 小時
+        </p>
+
+        <p>
+            <strong>上課地點：</strong>
+            @Model.Location
+        </p>
+
+        <hr />
+
+       <a asp-action="List"
+   class="btn btn-secondary">
+    返回課程列表
+</a>
+
+@if (Model.IsRegistered)
+{
+    <span class="btn btn-success">
+        已報名
+    </span>
+}
+else
+{
+    <a asp-controller="TrainingRegistration"
+       asp-action="Create"
+       asp-route-courseId="@Model.CourseId"
+       class="btn btn-primary">
+        我要報名
+    </a>
+}
+
+    </div>
+</div>

@@ -1,0 +1,56 @@
+﻿@model TrainingSystem.Models.TrainingCourse
+
+@{
+    ViewData["Title"] = "課程簽到";
+}
+
+<div class="container">
+
+    <h2>課程簽到</h2>
+
+    <hr />
+
+    <h3>@Model.CourseName</h3>
+
+    <p>
+        <strong>日期：</strong>
+        @Model.CourseDate.ToString("yyyy/MM/dd")
+    </p>
+
+    <p>
+        <strong>時間：</strong>
+        @Model.StartTime.ToString("HH:mm")
+        -
+        @Model.EndTime.ToString("HH:mm")
+    </p>
+
+    <p>
+        <strong>地點：</strong>
+        @Model.Location
+    </p>
+
+    <hr />
+
+    <div class="alert alert-info">
+        您已報名此課程。
+        <br />
+        請確認後進行簽到。
+    </div>
+
+    <form asp-action="CheckIn"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden"
+               name="courseId"
+               value="@Model.CourseId" />
+
+        <button type="submit"
+                class="btn btn-primary">
+            確認簽到
+        </button>
+
+    </form>
+
+</div>

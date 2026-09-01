@@ -1,0 +1,64 @@
+﻿@model IEnumerable<TrainingSystem.Models.TrainingRecord>
+
+@{
+    ViewData["Title"] = "我的教育訓練時數";
+}
+
+<div class="container">
+
+    <h2>我的教育訓練時數</h2>
+
+    <hr />
+
+  <div class="alert alert-info">
+    目前顯示：<strong>@ViewBag.Year 年</strong>訓練時數
+</div>
+
+    <h4>訓練紀錄</h4>
+
+    <table class="table table-bordered">
+
+        <thead>
+            <tr>
+                <th>課程名稱</th>
+                <th>課程日期</th>
+                <th>簽到時間</th>
+                <th>出席狀態</th>
+                <th>認列時數</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @foreach (var record in Model)
+            {
+                <tr>
+                    <td>
+                        @record.Course.CourseName
+                    </td>
+
+                    <td>
+                        @record.Course.CourseDate.ToString("yyyy/MM/dd")
+                    </td>
+
+                    <td>
+                        @record.CheckInTime.ToString(
+                            "yyyy/MM/dd HH:mm")
+                    </td>
+
+                    <td>
+                        @record.AttendanceStatus
+                    </td>
+
+                    <td>
+                        @record.RecognizedHours.ToString("0.##")
+                        小時
+                    </td>
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+
+</div>

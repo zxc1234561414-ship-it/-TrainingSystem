@@ -1,0 +1,232 @@
+﻿@model TrainingSystem.Models.DTOs.PagedResultDto<TrainingSystem.Models.TrainingCourse>
+
+@{
+    ViewData["Title"] = "教育訓練課程";
+
+    string? searchString =
+        ViewData["SearchString"]?.ToString();
+}
+
+<h1>教育訓練課程</h1>
+
+<!-- 關鍵字搜尋 -->
+<form asp-action="Index"
+      method="get"
+      class="row g-2 mb-3">
+
+    <div class="col-md-6">
+        <input type="text"
+               name="searchString"
+               value="@searchString"
+               class="form-control"
+               placeholder="請輸入課程名稱或地點" />
+    </div>
+
+    <div class="col-auto">
+        <button type="submit"
+                class="btn btn-primary">
+            搜尋
+        </button>
+    </div>
+
+    <div class="col-auto">
+        <a asp-action="Index"
+           class="btn btn-secondary">
+            清除
+        </a>
+    </div>
+
+</form>
+
+<p>
+    <a asp-action="Create"
+       class="btn btn-primary">
+        新增課程
+    </a>
+</p>
+
+<table class="table table-bordered table-hover">
+
+    <thead>
+        <tr>
+            <th>課程名稱</th>
+            <th>日期</th>
+            <th>開始時間</th>
+            <th>結束時間</th>
+            <th>課程時數</th>
+            <th>地點</th>
+            <th>名額</th>
+            <th>狀態</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var course in Model.Items)
+        {
+            var hours =
+                (decimal)(course.EndTime - course.StartTime).TotalHours;
+
+            <tr>
+
+                <td>
+                    @course.CourseName
+                </td>
+
+                <td>
+                    @course.CourseDate
+                </td>
+
+                <td>
+                    @course.StartTime
+                </td>
+
+                <td>
+                    @course.EndTime
+                </td>
+
+                <td>
+                    @hours.ToString("0.##") 小時
+                </td>
+
+                <td>
+                    @course.Location
+                </td>
+
+                <td>
+                    @course.Capacity
+                </td>
+
+                <td>
+                    @if (course.IsActive)
+                    {
+                        <span class="badge bg-success">
+                            啟用
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">
+                            停用
+                        </span>
+                    }
+                </td>
+
+                <td>
+
+                    <!-- 詳細資料 -->
+                    <a asp-action="Details"
+                       asp-route-id="@course.CourseId"
+                       class="btn btn-info btn-sm">
+                        詳細資料
+                    </a>
+
+                    <!-- 簽到紀錄 -->
+                    <a asp-action="AttendanceRecords"
+                       asp-route-id="@course.CourseId"
+                       class="btn btn-primary btn-sm">
+                        簽到紀錄
+                    </a>
+
+                    @if (course.IsActive)
+                    {
+                        <!-- QR Code -->
+                        <a asp-controller="QRCode"
+                           asp-action="Index"
+                           asp-route-id="@course.CourseId"
+                           class="btn btn-success btn-sm">
+                            QR Code
+                        </a>
+
+                        <!-- 課程結束 -->
+                        <form asp-action="EndCourse"
+                              asp-route-id="@course.CourseId"
+                              method="post"
+                              style="display:inline;"
+                              onsubmit="return confirm('確定要結束這門課程嗎？結束後將無法再進行簽到。');">
+
+                            <button type="submit"
+                                    class="btn btn-warning btn-sm">
+                                課程結束
+                            </button>
+
+                        </form>
+                    }
+
+                    <!-- 刪除 -->
+                    <form asp-action="Delete"
+                          asp-route-id="@course.CourseId"
+                          method="post"
+                          style="display:inline;"
+                          onsubmit="return confirm('確定要刪除這門課程嗎？');">
+
+                        <button type="submit"
+                                class="btn btn-danger btn-sm">
+                            刪除
+                        </button>
+
+                    </form>
+
+                </td>
+
+            </tr>
+        }
+
+    </tbody>
+
+</table>
+
+
+<!-- 分頁 -->
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="課程分頁">
+
+        <ul class="pagination">
+
+            <!-- 上一頁 -->
+            <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+
+                <a class="page-link"
+                   asp-action="Index"
+                   asp-route-page="@(Model.CurrentPage - 1)"
+                   asp-route-searchString="@searchString">
+                    上一頁
+                </a>
+
+            </li>
+
+
+            <!-- 頁碼 -->
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="@i"
+                       asp-route-searchString="@searchString">
+                        @i
+                    </a>
+
+                </li>
+            }
+
+
+            <!-- 下一頁 -->
+            <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+
+                <a class="page-link"
+                   asp-action="Index"
+                   asp-route-page="@(Model.CurrentPage + 1)"
+                   asp-route-searchString="@searchString">
+                    下一頁
+                </a>
+
+            </li>
+
+        </ul>
+
+    </nav>
+}

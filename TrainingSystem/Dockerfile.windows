@@ -1,0 +1,24 @@
+# 建置階段
+FROM mcr.microsoft.com/dotnet/sdk:10.0-windowsservercore-ltsc2025 AS build
+
+WORKDIR C:\src
+
+COPY . .
+
+RUN dotnet restore TrainingSystem.csproj
+
+RUN dotnet publish TrainingSystem.csproj -c Release -o C:\app\publish
+
+
+# 執行階段
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-windowsservercore-ltsc2025
+
+WORKDIR C:\app
+
+COPY --from=build C:\app\publish .
+
+ENV ASPNETCORE_ENVIRONMENT=Production
+
+EXPOSE 8080
+
+ENTRYPOINT ["dotnet", "TrainingSystem.dll"]

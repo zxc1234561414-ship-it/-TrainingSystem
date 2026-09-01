@@ -1,0 +1,112 @@
+﻿@model TrainingSystem.Models.TrainingCourse
+
+@{
+    ViewData["Title"] = "新增課程";
+}
+
+<h1>新增教育訓練課程</h1>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="CourseName" class="form-label">
+            課程名稱
+        </label>
+
+        <input asp-for="CourseName" class="form-control" />
+
+        <span asp-validation-for="CourseName"
+              class="text-danger"></span>
+    </div>
+
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label">
+            課程說明
+        </label>
+
+        <textarea asp-for="Description"
+                  class="form-control"></textarea>
+    </div>
+
+
+    <div class="mb-3">
+        <label asp-for="CourseDate" class="form-label">
+            課程日期
+        </label>
+
+        <input asp-for="CourseDate"
+               type="date"
+               class="form-control" />
+    </div>
+
+
+    <div class="mb-3">
+        <label asp-for="StartTime" class="form-label">
+            開始時間
+        </label>
+
+        <input asp-for="StartTime"
+               type="time"
+               class="form-control"
+               step="60" />
+    </div>
+
+
+    <div class="mb-3">
+        <label asp-for="EndTime" class="form-label">
+            結束時間
+        </label>
+
+        <input asp-for="EndTime"
+               type="time"
+               class="form-control"
+               step="60" />
+        <span asp-validation-for="EndTime"
+              class="text-danger"></span>
+    </div>
+
+
+    <div class="mb-3">
+        <label asp-for="Location" class="form-label">
+            上課地點
+        </label>
+
+        <input asp-for="Location"
+               class="form-control" />
+    </div>
+
+
+    <div class="mb-3">
+        <label asp-for="Capacity" class="form-label">
+            最大人數
+        </label>
+
+        <input asp-for="Capacity"
+               type="number"
+               class="form-control" />
+    </div>
+
+
+    <div class="mb-3">
+        <label asp-for="IsActive" class="form-label">
+            是否啟用
+        </label>
+
+        <input asp-for="IsActive"
+               type="checkbox"
+               class="form-check-input" />
+    </div>
+
+
+    <button type="submit" class="btn btn-primary">
+        新增
+    </button>
+
+    <a asp-action="Index"
+       class="btn btn-secondary">
+        返回
+    </a>
+
+</form>

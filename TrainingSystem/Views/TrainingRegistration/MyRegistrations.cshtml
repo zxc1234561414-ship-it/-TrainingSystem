@@ -1,0 +1,161 @@
+﻿@model IEnumerable<TrainingSystem.Models.TrainingRegistration>
+
+@{
+    ViewData["Title"] = "我的報名";
+
+    var checkedInCourseIds =
+        ViewBag.CheckedInCourseIds
+        as List<int> ?? new List<int>();
+}
+
+<h1>我的報名</h1>
+<div class="alert alert-info">
+    目前顯示 @ViewBag.Year 年報名資料
+</div>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-warning">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+<div class="mb-3">
+    <a asp-controller="Course"
+       asp-action="List"
+       class="btn btn-secondary">
+        返回課程列表
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        目前沒有報名任何課程。
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-hover">
+
+            <thead>
+                <tr>
+                    <th>課程名稱</th>
+                    <th>課程日期</th>
+                    <th>上課時間</th>
+                    <th>課程時數</th>
+                    <th>地點</th>
+                    <th>報名時間</th>
+                    <th>狀態</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var registration in Model)
+                {
+                    <tr>
+
+                        <td>
+                            @registration.Course.CourseName
+                        </td>
+
+                        <td>
+                            @registration.Course.CourseDate.ToString("yyyy/MM/dd")
+                        </td>
+
+                        <td>
+                            @registration.Course.StartTime.ToString("HH:mm")
+                            -
+                            @registration.Course.EndTime.ToString("HH:mm")
+                        </td>
+                        <td>
+    @{
+        var hours =
+            (decimal)(
+                registration.Course.EndTime -
+                registration.Course.StartTime
+            ).TotalHours;
+    }
+
+    @hours.ToString("0.##") 小時
+</td>
+
+
+
+
+                        <td>
+                            @registration.Course.Location
+                        </td>
+
+                        <td>
+                            @registration.RegisteredAt.ToString("yyyy/MM/dd HH:mm")
+                        </td>
+
+                        <td>
+
+                            @if (!registration.Course.IsActive)
+                            {
+                                if (checkedInCourseIds.Contains(
+                                    registration.Course.CourseId))
+                                {
+                                    <span class="badge bg-success">
+                                        已完成
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">
+                                        未出席
+                                    </span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="badge bg-primary">
+                                    已報名
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+
+                            @if (registration.Course.IsActive)
+                            {
+                                <form asp-action="Cancel"
+                                      method="post"
+                                      onsubmit="return confirm('確定要取消這門課程嗎？');">
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@registration.RegistrationId" />
+
+                                    <button type="submit"
+                                            class="btn btn-danger btn-sm">
+                                        取消報名
+                                    </button>
+
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    課程已結束
+                                </span>
+                            }
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}

@@ -1,0 +1,157 @@
+﻿@model IEnumerable<TrainingSystem.Models.TrainingRegistration>
+
+@{
+     ViewData["Title"] = "簽到紀錄";
+
+    var course = ViewBag.Course
+        as TrainingSystem.Models.TrainingCourse;
+
+    var records = ViewBag.Records
+        as List<TrainingSystem.Models.TrainingRecord>
+        ?? new List<TrainingSystem.Models.TrainingRecord>();
+}
+
+<h1>簽到紀錄</h1>
+
+@if (course != null)
+{
+    <div class="mb-3">
+
+        <h3>@course.CourseName</h3>
+
+        <p>
+            <strong>日期：</strong>
+            @course.CourseDate
+        </p>
+
+        <p>
+            <strong>時間：</strong>
+            @course.StartTime - @course.EndTime
+        </p>
+
+        <p>
+            <strong>地點：</strong>
+            @course.Location
+        </p>
+
+    </div>
+}
+
+<hr />
+
+@if (!Model.Any())
+{
+    <div class="alert alert-warning">
+        目前沒有任何員工報名這門課程。
+    </div>
+}
+else
+{
+    <div class="mb-3">
+
+        <strong>報名人數：</strong>
+        @Model.Count() 人
+
+        <span class="ms-3">
+            <strong>已簽到：</strong>
+            @records.Count() 人
+        </span>
+
+        <span class="ms-3">
+            <strong>未出席：</strong>
+            @(Model.Count() - records.Count()) 人
+        </span>
+
+    </div>
+
+    <table class="table table-bordered">
+
+        <thead>
+            <tr>
+                <th>員工工號</th>
+                <th>員工姓名</th>
+                <th>報名狀態</th>
+                <th>簽到時間</th>
+                <th>出席狀態</th>
+                <th>認列時數</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @foreach (var registration in Model)
+            {
+                var record = records
+                    .FirstOrDefault(r =>
+                        r.EmployeeId == registration.EmployeeId);
+
+                <tr>
+
+                    <td>
+                        @registration.Employee.EmployeeNo
+                    </td>
+
+                    <td>
+                        @registration.Employee.EmployeeName
+                    </td>
+
+                    <td>
+                        <span class="badge bg-primary">
+                            已報名
+                        </span>
+                    </td>
+
+                    <td>
+                        @if (record != null)
+                        {
+                            @record.CheckInTime.ToString(
+                                "yyyy/MM/dd HH:mm:ss")
+                        }
+                        else
+                        {
+                            <span class="text-muted">
+                                -
+                            </span>
+                        }
+                    </td>
+
+                    <td>
+                        @if (record != null)
+                        {
+                            <span class="badge bg-success">
+                                已簽到
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">
+                                未出席
+                            </span>
+                        }
+                    </td>
+
+                    <td>
+                        @if (record != null)
+                        {
+                            @record.RecognizedHours.ToString("0.##")
+                            <span>小時</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">
+                                -
+                            </span>
+                        }
+                    </td>
+
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+}
+<a asp-action="Index"
+   class="btn btn-secondary">
+    返回課程管理
+</a>

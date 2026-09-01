@@ -1,0 +1,102 @@
+﻿@model TrainingSystem.Models.DTOs.EmployeeEditDto
+
+@{
+    ViewData["Title"] = "編輯員工";
+}
+
+<h1>編輯員工</h1>
+
+<div class="card">
+    <div class="card-body">
+
+        <form asp-action="Edit" method="post">
+
+            <input type="hidden"
+                   asp-for="EmployeeId" />
+
+            <div class="mb-3">
+                <label class="form-label">
+                    員工編號
+                </label>
+
+                <input asp-for="EmployeeNo"
+                       class="form-control"
+                       readonly />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="EmployeeName"
+                       class="form-label">
+                    員工姓名
+                </label>
+
+                <input asp-for="EmployeeName"
+                       class="form-control" />
+
+                <span asp-validation-for="EmployeeName"
+                      class="text-danger">
+                </span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">
+                    部門
+                </label>
+
+                <select asp-for="DepartmentId"
+                        class="form-select">
+
+                    @foreach (var department in ViewBag.Departments)
+                    {
+                        <option value="@department.DepartmentId">
+                            @department.DepartmentName
+                        </option>
+                    }
+
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">
+                    帳號等級
+                </label>
+
+                <select asp-for="AccountLevelId"
+                        class="form-select">
+
+                    @foreach (var level in ViewBag.AccountLevels)
+                    {
+                        <option value="@level.AccountLevelId">
+                            @level.LevelName
+                        </option>
+                    }
+
+                </select>
+            </div>
+
+            <div class="form-check mb-3">
+
+                <input asp-for="IsActive"
+                       class="form-check-input" />
+
+                <label asp-for="IsActive"
+                       class="form-check-label">
+                    帳號啟用
+                </label>
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary">
+                儲存
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-secondary">
+                返回員工列表
+            </a>
+
+        </form>
+
+    </div>
+</div>

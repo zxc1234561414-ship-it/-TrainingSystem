@@ -1,0 +1,111 @@
+﻿@model IEnumerable<TrainingSystem.Models.DTOs.EmployeeTrainingRecordDto>
+
+@{
+    ViewData["Title"] = "員工訓練紀錄";
+
+    var employee = ViewBag.Employee as TrainingSystem.Models.Employee;
+    int selectedYear = ViewBag.SelectedYear;
+}
+
+<h1>員工訓練紀錄</h1>
+
+<div class="mb-3">
+    <strong>員工：</strong>
+    @employee?.EmployeeNo
+    -
+    @employee?.EmployeeName
+</div>
+
+<form asp-action="EmployeeRecords"
+      method="get"
+      class="row g-2 mb-3">
+
+    <input type="hidden"
+           name="id"
+           value="@employee?.EmployeeId" />
+
+    <div class="col-auto">
+        <select name="year" class="form-select">
+
+            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 5; y--)
+            {
+                <option value="@y"
+                        selected="@(y == selectedYear)">
+                    @y 年
+                </option>
+            }
+
+        </select>
+    </div>
+
+    <div class="col-auto">
+        <button type="submit"
+                class="btn btn-primary">
+            查詢
+        </button>
+    </div>
+
+    <div class="col-auto">
+        <a asp-action="AllHours"
+           class="btn btn-secondary">
+            返回員工時數
+        </a>
+    </div>
+
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        @selectedYear 年沒有訓練紀錄。
+    </div>
+}
+else
+{
+    <table class="table table-bordered table-hover">
+
+        <thead class="table-light">
+            <tr>
+                <th>課程名稱</th>
+                <th>課程日期</th>
+                <th>上課時間</th>
+                <th>地點</th>
+                <th>認列時數</th>
+                <th>簽到時間</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @foreach (var record in Model)
+            {
+                <tr>
+                    <td>@record.CourseName</td>
+
+                    <td>
+                        @record.CourseDate.ToString("yyyy/MM/dd")
+                    </td>
+
+                    <td>
+                        @record.StartTime.ToString("HH:mm")
+                        -
+                        @record.EndTime.ToString("HH:mm")
+                    </td>
+
+                    <td>@record.Location</td>
+
+                    <td>
+                        @record.RecognizedHours.ToString("0.##")
+                        小時
+                    </td>
+
+                    <td>
+                        @record.CheckInTime.ToString("yyyy/MM/dd HH:mm")
+                    </td>
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+}

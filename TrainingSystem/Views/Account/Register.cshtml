@@ -1,0 +1,95 @@
+﻿@model TrainingSystem.Models.Employee
+
+@{
+    ViewData["Title"] = "員工註冊";
+}
+
+<h1>員工註冊</h1>
+
+<form asp-action="Register" method="post">
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger">
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="EmployeeNo" class="form-label">
+            員工編號
+        </label>
+
+        <input asp-for="EmployeeNo"
+               class="form-control" />
+
+        <span asp-validation-for="EmployeeNo"
+              class="text-danger">
+        </span>
+    </div>
+
+
+    <div class="mb-3">
+        <label asp-for="EmployeeName" class="form-label">
+            員工姓名
+        </label>
+
+        <input asp-for="EmployeeName"
+               class="form-control" />
+
+        <span asp-validation-for="EmployeeName"
+              class="text-danger">
+        </span>
+    </div>
+
+
+    <div class="mb-3">
+        <label class="form-label">
+            部門
+        </label>
+
+        <select name="DepartmentId"
+                class="form-select">
+
+            <option value="">
+                -- 請選擇部門 --
+            </option>
+
+            @foreach (var department in ViewBag.Departments)
+            {
+                <option value="@department.DepartmentId">
+                    @department.DepartmentName
+                </option>
+            }
+
+        </select>
+    </div>
+
+
+    <div class="mb-3">
+        <label for="Password" class="form-label">
+            密碼
+        </label>
+
+        <input type="password"
+               id="Password"
+               name="Password"
+               class="form-control" />
+    </div>
+
+
+    <div class="mb-3">
+        <label for="ConfirmPassword" class="form-label">
+            確認密碼
+        </label>
+
+        <input type="password"
+               id="ConfirmPassword"
+               name="ConfirmPassword"
+               class="form-control" />
+    </div>
+
+
+    <button type="submit"
+            class="btn btn-primary">
+        註冊
+    </button>
+
+</form>

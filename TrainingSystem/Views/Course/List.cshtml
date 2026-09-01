@@ -1,0 +1,74 @@
+﻿@model IEnumerable<TrainingSystem.Models.DTOs.TrainingCourseListDto>
+
+@{
+    ViewData["Title"] = "課程列表";
+}
+
+<h1>課程列表</h1>
+
+<div class="row">
+
+    @foreach (var course in Model)
+    {
+        <div class="col-md-4 mb-4">
+
+            <div class="card h-100">
+
+                <div class="card-body">
+
+                    <h5 class="card-title">
+                        @course.CourseName
+                    </h5>
+
+                    <p class="card-text">
+                        @course.Description
+                    </p>
+
+                    <p>
+                        <strong>日期：</strong>
+                        @course.CourseDate.ToString("yyyy/MM/dd")
+                    </p>
+
+                    <p>
+                        <strong>時間：</strong>
+                        @course.StartTime.ToString("HH:mm")
+                        -
+                        @course.EndTime.ToString("HH:mm")
+                    </p>
+
+                    <p>
+                        <strong>地點：</strong>
+                        @course.Location
+                    </p>
+
+                    <p>
+                        <strong>報名狀態：</strong>
+
+                        @if (course.IsRegistered)
+                        {
+                            <span class="badge bg-success">
+                                已報名
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                尚未報名
+                            </span>
+                        }
+                    </p>
+
+                    <a asp-action="Details"
+                       asp-route-id="@course.CourseId"
+                       class="btn btn-primary">
+                        查看課程
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+</div>

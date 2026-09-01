@@ -1,0 +1,64 @@
+﻿@model IEnumerable<TrainingSystem.Models.DTOs.DepartmentDto>
+
+@{
+    ViewData["Title"] = "部門管理";
+}
+
+<h1>部門管理</h1>
+
+<div class="mb-3">
+    <a asp-action="Create"
+       class="btn btn-primary">
+        新增部門
+    </a>
+</div>
+
+<table class="table table-bordered table-hover">
+
+    <thead>
+        <tr>
+            <th>部門名稱</th>
+            <th>狀態</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var department in Model)
+        {
+            <tr>
+
+                <td>
+                    @department.DepartmentName
+                </td>
+
+                <td>
+                    @if (department.IsActive)
+                    {
+                        <span class="badge bg-success">
+                            啟用
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">
+                            停用
+                        </span>
+                    }
+                </td>
+
+                <td>
+                    <a asp-action="Edit"
+                       asp-route-id="@department.DepartmentId"
+                       class="btn btn-primary btn-sm">
+                        編輯
+                    </a>
+                </td>
+
+            </tr>
+        }
+
+    </tbody>
+
+</table>

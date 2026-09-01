@@ -1,0 +1,21 @@
+﻿@{
+    ViewData["Title"] = "無法簽到";
+}
+
+<div class="container mt-4">
+
+    <div class="alert alert-danger">
+        <h2>無法簽到</h2>
+
+        <p>
+            您尚未報名此課程，因此無法進行簽到。
+        </p>
+    </div>
+
+    <a asp-controller="TrainingRegistration"
+       asp-action="MyRegistrations"
+       class="btn btn-primary">
+        返回我的課程
+    </a>
+
+</div>

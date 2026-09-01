@@ -1,0 +1,282 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - TrainingSystem</title>
+
+    <script type="importmap"></script>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/TrainingSystem.styles.css"
+          asp-append-version="true" />
+</head>
+
+<body>
+
+    <header>
+
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+
+            <div class="container-fluid">
+
+                <!-- 系統名稱 -->
+                <a class="navbar-brand"
+                   asp-area=""
+                   asp-controller="Home"
+                   asp-action="Index">
+                    TrainingSystem
+                </a>
+
+
+                <!-- 手機版選單按鈕 -->
+                <button class="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target=".navbar-collapse"
+                        aria-controls="navbarSupportedContent"
+                        aria-expanded="false"
+                        aria-label="Toggle navigation">
+
+                    <span class="navbar-toggler-icon"></span>
+
+                </button>
+
+
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+
+                    <!-- 左側導覽列 -->
+                    <ul class="navbar-nav flex-grow-1">
+
+                        <!-- 首頁 -->
+                        <li class="nav-item">
+
+                            <a class="nav-link text-dark"
+                               asp-controller="Home"
+                               asp-action="Index">
+                                首頁
+                            </a>
+
+                        </li>
+
+
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+
+                            <!-- 課程列表 -->
+                            <li class="nav-item">
+
+                                <a class="nav-link text-dark"
+                                   asp-controller="Course"
+                                   asp-action="List">
+                                    課程列表
+                                </a>
+
+                            </li>
+
+
+                            <!-- 我的報名 -->
+                            <li class="nav-item">
+
+                                <a class="nav-link text-dark"
+                                   asp-controller="TrainingRegistration"
+                                   asp-action="MyRegistrations">
+                                    我的報名
+                                </a>
+
+                            </li>
+
+
+                            <!-- 我的訓練時數 -->
+                            <li class="nav-item">
+
+                                <a class="nav-link text-dark"
+                                   asp-controller="TrainingHours"
+                                   asp-action="MyHours">
+                                    我的訓練時數
+                                </a>
+
+                            </li>
+
+                        }
+
+
+                        <!-- 教育訓練管理者 / 系統管理者 -->
+                        @if (User.IsInRole("教育訓練管理者") ||
+                             User.IsInRole("系統管理者"))
+                        {
+
+                            <li class="nav-item">
+
+                                <a class="nav-link text-dark"
+                                   asp-controller="TrainingCourses"
+                                   asp-action="Index">
+                                    課程管理
+                                </a>
+
+                            </li>
+                             <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="TrainingHours"
+                                   asp-action="AllHours">
+                                   所有員工訓練時數
+                                 </a>
+                            </li>
+
+                        }
+
+
+                        <!-- 系統管理者 -->
+                        @if (User.IsInRole("系統管理者"))
+                        {
+
+                            <!-- 員工管理 -->
+                            <li class="nav-item">
+
+                                <a class="nav-link text-dark"
+                                   asp-controller="Employee"
+                                   asp-action="Index">
+                                    員工管理
+                                </a>
+
+                            </li>
+
+
+                            <!-- 部門管理 -->
+                            <li class="nav-item">
+
+                                <a class="nav-link text-dark"
+                                   asp-controller="Department"
+                                   asp-action="Index">
+                                    部門管理
+                                </a>
+
+                            </li>
+
+                        }
+
+                    </ul>
+
+
+                    <!-- 右側登入資訊 -->
+                    <ul class="navbar-nav">
+
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+
+                            <!-- 使用者名稱 -->
+                            <li class="nav-item">
+
+                                <span class="nav-link text-dark">
+                                    歡迎，@User.Identity.Name
+                                </span>
+
+                            </li>
+
+
+                            <!-- 登出 -->
+                            <li class="nav-item">
+
+                                <form asp-controller="Account"
+                                      asp-action="Logout"
+                                      method="post">
+
+                                    <button type="submit"
+                                            class="nav-link text-dark btn btn-link">
+                                        登出
+                                    </button>
+
+                                </form>
+
+                            </li>
+
+                        }
+                        else
+                        {
+
+                            <!-- 登入 -->
+                            <li class="nav-item">
+
+                                <a class="nav-link text-dark"
+                                   asp-controller="Account"
+                                   asp-action="Login">
+                                    登入
+                                </a>
+
+                            </li>
+
+
+                            <!-- 註冊 -->
+                            <li class="nav-item">
+
+                                <a class="nav-link text-dark"
+                                   asp-controller="Account"
+                                   asp-action="Register">
+                                    註冊
+                                </a>
+
+                            </li>
+
+                        }
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </nav>
+
+    </header>
+
+
+    <!-- 頁面內容 -->
+    <div class="container">
+
+        <main role="main" class="pb-3">
+
+            @RenderBody()
+
+        </main>
+
+    </div>
+
+
+    <!-- 頁尾 -->
+    <footer class="border-top footer text-muted">
+
+        <div class="container">
+
+            &copy; 2026 - TrainingSystem -
+
+            <a asp-area=""
+               asp-controller="Home"
+               asp-action="Privacy">
+                Privacy
+            </a>
+
+        </div>
+
+    </footer>
+
+
+    <!-- JavaScript -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js"
+            asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

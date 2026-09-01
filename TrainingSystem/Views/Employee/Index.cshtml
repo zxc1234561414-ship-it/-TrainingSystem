@@ -1,0 +1,155 @@
+﻿@model TrainingSystem.Models.DTOs.PagedResultDto<TrainingSystem.Models.DTOs.EmployeeListDto>
+
+@{
+    ViewData["Title"] = "員工管理";
+
+    string? searchString =
+        ViewData["SearchString"]?.ToString();
+}
+
+<h1>員工管理</h1>
+
+<!-- 關鍵字搜尋 -->
+<form asp-action="Index"
+      method="get"
+      class="row g-2 mb-3">
+
+    <div class="col-md-6">
+        <input type="text"
+               name="searchString"
+               value="@searchString"
+               class="form-control"
+               placeholder="請輸入員工編號、姓名或部門" />
+    </div>
+
+    <div class="col-auto">
+        <button type="submit"
+                class="btn btn-primary">
+            搜尋
+        </button>
+    </div>
+
+    <div class="col-auto">
+        <a asp-action="Index"
+           class="btn btn-secondary">
+            清除
+        </a>
+    </div>
+
+</form>
+
+<table class="table table-bordered table-hover">
+
+    <thead>
+        <tr>
+            <th>員工編號</th>
+            <th>姓名</th>
+            <th>部門</th>
+            <th>帳號等級</th>
+            <th>狀態</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var employee in Model.Items)
+        {
+            <tr>
+
+                <td>
+                    @employee.EmployeeNo
+                </td>
+
+                <td>
+                    @employee.EmployeeName
+                </td>
+
+                <td>
+                    @employee.DepartmentName
+                </td>
+
+                <td>
+                    @employee.AccountLevelName
+                </td>
+
+                <td>
+                    @if (employee.IsActive)
+                    {
+                        <span class="badge bg-success">
+                            啟用
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">
+                            停用
+                        </span>
+                    }
+                </td>
+
+                <td>
+                    <a asp-action="Edit"
+                       asp-route-id="@employee.EmployeeId"
+                       class="btn btn-primary btn-sm">
+                        編輯
+                    </a>
+                </td>
+
+            </tr>
+        }
+
+    </tbody>
+
+</table>
+
+<!-- 分頁 -->
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="員工分頁">
+
+        <ul class="pagination">
+
+            <!-- 上一頁 -->
+            <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+
+                <a class="page-link"
+                   asp-action="Index"
+                   asp-route-page="@(Model.CurrentPage - 1)"
+                   asp-route-searchString="@searchString">
+                    上一頁
+                </a>
+
+            </li>
+
+            <!-- 頁碼 -->
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="@i"
+                       asp-route-searchString="@searchString">
+                        @i
+                    </a>
+
+                </li>
+            }
+
+            <!-- 下一頁 -->
+            <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+
+                <a class="page-link"
+                   asp-action="Index"
+                   asp-route-page="@(Model.CurrentPage + 1)"
+                   asp-route-searchString="@searchString">
+                    下一頁
+                </a>
+
+            </li>
+
+        </ul>
+
+    </nav>
+}
