@@ -1,0 +1,26 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: trainingsystem-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Jason@123"
+    ports:
+      - "14331:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+
+  web:
+    container_name: trainingsystem-app
+    depends_on:
+      sqlserver:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__TrainingSystem: "Server=sqlserver,1433;Database=TrainingSystem;User Id=sa;Password=Jason@123;TrustServerCertificate=True;"
+    image: trainingsystem:latest
+    ports:
+      - "8081:8080"
+
+volumes:
+  sqlserver-data:

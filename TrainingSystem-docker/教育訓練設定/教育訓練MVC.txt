@@ -1,0 +1,6 @@
+教育訓練MVC
+資料庫連線
+Scaffold-DbContext "Server=.\SQLEXPRESS;Database=TrainingManagement;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true" Microsoft.EntityFrameworkCore.SqlServer -OutputDir Models -Force
+
+docker
+C:\Program Files\Microsoft SQL Server\MSSQL16.SQLEXPRESS\MSSQL\Backup\
