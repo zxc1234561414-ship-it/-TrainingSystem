@@ -84,6 +84,27 @@ namespace TrainingSystem.Controllers
 
                 return View(dto);
             }
+            // 確認課程是否有人數限制
+            if (course.Capacity.HasValue)
+            {
+                // 計算目前有效報名人數
+                int registeredCount = await _context.TrainingRegistrations
+                    .CountAsync(r =>
+                        r.CourseId == dto.CourseId &&
+                        r.Status == "已報名");
+
+                // 確認是否額滿
+                if (registeredCount >= course.Capacity.Value)
+                {
+                    ModelState.AddModelError(
+                        "",
+                        "此課程報名人數已額滿。");
+
+                    ViewBag.Course = course;
+
+                    return View(dto);
+                }
+            }
 
             // 建立報名資料
             var registration = new TrainingRegistration

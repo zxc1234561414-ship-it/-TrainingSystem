@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TrainingSystem.Models;
@@ -23,6 +24,28 @@ namespace TrainingSystem.Controllers
         // 一般員工查看課程列表
         public async Task<IActionResult> List()
         {
+            // ========================================
+            // 檢查 SSO Token 是否有保存到登入 Cookie
+            // ========================================
+
+            var accessToken =
+                await HttpContext.GetTokenAsync("access_token");
+
+            var refreshToken =
+                await HttpContext.GetTokenAsync("refresh_token");
+
+            var expiresAt =
+                await HttpContext.GetTokenAsync("expires_at");
+
+            // 只檢查是否存在，不顯示 Token 內容
+            var hasAccessToken =
+                !string.IsNullOrWhiteSpace(accessToken);
+
+            var hasRefreshToken =
+                !string.IsNullOrWhiteSpace(refreshToken);
+
+            var hasExpiresAt =
+                !string.IsNullOrWhiteSpace(expiresAt);
             // 取得目前登入者的 EmployeeId
             var employeeIdClaim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);

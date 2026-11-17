@@ -40,8 +40,15 @@
         <hr />
 
         <form asp-action="Create" method="post">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-warning" role="alert">
+                    <strong>報名未成功：</strong>
+                    <div asp-validation-summary="ModelOnly"></div>
+                </div>
+            }
 
-            <input type="hidden"
+              <input type="hidden"
                    asp-for="CourseId" />
 
             <button type="submit"
@@ -49,6 +56,7 @@
                 確認報名
             </button>
 
+          
             <a asp-controller="Course"
                asp-action="Details"
                asp-route-id="@course.CourseId"

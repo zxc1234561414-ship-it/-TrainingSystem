@@ -122,33 +122,41 @@ else
 
                         </td>
 
-                        <td>
+                      <td>
 
-                            @if (registration.Course.IsActive)
-                            {
-                                <form asp-action="Cancel"
-                                      method="post"
-                                      onsubmit="return confirm('確定要取消這門課程嗎？');">
+    @if (!registration.Course.IsActive)
+    {
+        <span class="text-muted">
+            課程已結束
+        </span>
+    }
+    else if (checkedInCourseIds.Contains(registration.Course.CourseId))
+    {
+        <span class="text-muted">
+            已簽到
+        </span>
+    }
+    else
+    {
+        <form asp-action="Cancel"
+              method="post"
+              onsubmit="return confirm('確定要取消這門課程嗎？');">
 
-                                    <input type="hidden"
-                                           name="id"
-                                           value="@registration.RegistrationId" />
+            <input type="hidden"
+                   name="id"
+                   value="@registration.RegistrationId" />
 
-                                    <button type="submit"
-                                            class="btn btn-danger btn-sm">
-                                        取消報名
-                                    </button>
+            <button type="submit"
+                    class="btn btn-danger btn-sm">
+                取消報名
+            </button>
 
-                                </form>
-                            }
-                            else
-                            {
-                                <span class="text-muted">
-                                    課程已結束
-                                </span>
-                            }
+        </form>
+    }
 
-                        </td>
+</td>
+
+
 
                     </tr>
                 }

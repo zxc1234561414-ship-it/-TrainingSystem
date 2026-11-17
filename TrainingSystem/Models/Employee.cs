@@ -11,11 +11,11 @@ public partial class Employee
 
     public string EmployeeName { get; set; } = null!;
 
-    public int DepartmentId { get; set; }
+    public int? DepartmentId { get; set; }
 
     public int AccountLevelId { get; set; }
 
-    public string PasswordHash { get; set; } = null!;
+    public string? PasswordHash { get; set; }
 
     public bool IsActive { get; set; }
 
@@ -23,7 +23,7 @@ public partial class Employee
 
     public virtual AccountLevel AccountLevel { get; set; } = null!;
 
-    public virtual Department Department { get; set; } = null!;
+    public virtual Department? Department { get; set; }
 
     public virtual ICollection<TrainingRecord> TrainingRecords { get; set; } = new List<TrainingRecord>();
 

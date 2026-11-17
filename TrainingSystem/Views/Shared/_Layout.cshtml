@@ -31,9 +31,11 @@
                 <!-- 系統名稱 -->
                 <a class="navbar-brand"
                    asp-area=""
-                   asp-controller="Home"
-                   asp-action="Index">
-                    TrainingSystem
+                   asp-controller="Account"
+                   asp-action="BackToPortal">
+                  <img src="~/Images/02-橫式LOGO.png"
+                       alt="TrainingSystem"
+                       style="height: 75px; width: auto;" />
                 </a>
 
 
@@ -123,12 +125,15 @@
                                 </a>
 
                             </li>
-                             <li class="nav-item">
+
+                            <li class="nav-item">
+
                                 <a class="nav-link text-dark"
                                    asp-controller="TrainingHours"
                                    asp-action="AllHours">
-                                   所有員工訓練時數
-                                 </a>
+                                    所有員工訓練時數
+                                </a>
+
                             </li>
 
                         }
@@ -166,68 +171,79 @@
                     </ul>
 
 
-                    <!-- 右側登入資訊 -->
-                    <ul class="navbar-nav">
+                  <!-- 右側登入資訊 -->
+<ul class="navbar-nav">
 
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        // 判斷是否由單一入口 SSO 進入
+// 判斷是否由單一入口 SSO 進入
+var fromPortal = User.HasClaim("FromPortal", "true");
 
-                            <!-- 使用者名稱 -->
-                            <li class="nav-item">
+Console.WriteLine("========== NAVBAR SSO TEST ==========");
+Console.WriteLine($"IsAuthenticated: {User.Identity?.IsAuthenticated}");
+Console.WriteLine($"FromPortal Claim: {fromPortal}");
+Console.WriteLine($"Employee: {User.Identity?.Name}");
+Console.WriteLine("======================================");
 
-                                <span class="nav-link text-dark">
-                                    歡迎，@User.Identity.Name
-                                </span>
+        <!-- 使用者名稱 -->
+        <li class="nav-item">
+            <span class="nav-link text-dark">
+                歡迎，@User.Identity.Name
+            </span>
+        </li>
 
-                            </li>
+        @if (fromPortal)
+        {
+            <!-- SSO 登入：返回單一入口 -->
+            <li class="nav-item">
+                <a class="nav-link text-dark"
+                   asp-controller="Account"
+                   asp-action="BackToPortal">
+                    返回單一入口
+                </a>
+            </li>
+        }
+        else
+        {
+            <!-- 一般帳密登入：登出 -->
+            <li class="nav-item">
+                <form asp-controller="Account"
+                      asp-action="Logout"
+                      method="post">
 
+                    @Html.AntiForgeryToken()
 
-                            <!-- 登出 -->
-                            <li class="nav-item">
+                    <button type="submit"
+                            class="nav-link text-dark btn btn-link">
+                        登出
+                    </button>
 
-                                <form asp-controller="Account"
-                                      asp-action="Logout"
-                                      method="post">
+                </form>
+            </li>
+        }
+    }
+    else
+    {
+        <!-- 尚未登入 -->
+        <li class="nav-item">
+            <a class="nav-link text-dark"
+               asp-controller="Account"
+               asp-action="Login">
+                登入
+            </a>
+        </li>
 
-                                    <button type="submit"
-                                            class="nav-link text-dark btn btn-link">
-                                        登出
-                                    </button>
+        <li class="nav-item">
+            <a class="nav-link text-dark"
+               asp-controller="Account"
+               asp-action="Register">
+                註冊
+            </a>
+        </li>
+    }
 
-                                </form>
-
-                            </li>
-
-                        }
-                        else
-                        {
-
-                            <!-- 登入 -->
-                            <li class="nav-item">
-
-                                <a class="nav-link text-dark"
-                                   asp-controller="Account"
-                                   asp-action="Login">
-                                    登入
-                                </a>
-
-                            </li>
-
-
-                            <!-- 註冊 -->
-                            <li class="nav-item">
-
-                                <a class="nav-link text-dark"
-                                   asp-controller="Account"
-                                   asp-action="Register">
-                                    註冊
-                                </a>
-
-                            </li>
-
-                        }
-
-                    </ul>
+</ul>
 
                 </div>
 
@@ -255,13 +271,7 @@
 
         <div class="container">
 
-            &copy; 2026 - TrainingSystem -
-
-            <a asp-area=""
-               asp-controller="Home"
-               asp-action="Privacy">
-                Privacy
-            </a>
+            &copy; @DateTime.Now.Year - TrainingSystem
 
         </div>
 

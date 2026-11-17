@@ -31,6 +31,14 @@ namespace TrainingSystem.Controllers
 
             return (decimal)duration.TotalHours;
         }
+        // 確認課程是否已經實際結束
+        private bool HasCourseEnded(TrainingCourse course)
+        {
+            var endDateTime = course.CourseDate
+                .ToDateTime(course.EndTime);
+
+            return DateTime.Now >= endDateTime;
+        }
         // 確認課程是否存在
         private bool TrainingCourseExists(int id)
         {
@@ -121,22 +129,24 @@ namespace TrainingSystem.Controllers
 
             return View(trainingCourse);
         }
-        // GET: TrainingCourses/Edit/5 修改
+        // GET: TrainingCourses/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
             {
                 return NotFound();
             }
-            //防呆課程結束後不能改
-            var trainingCourse = await _context.TrainingCourses.FindAsync(id);
+
+            var trainingCourse =
+                await _context.TrainingCourses.FindAsync(id);
 
             if (trainingCourse == null)
             {
                 return NotFound();
             }
 
-            if (!trainingCourse.IsActive)
+            // 課程實際結束後，不允許修改
+            if (HasCourseEnded(trainingCourse))
             {
                 return BadRequest("課程已結束，無法修改。");
             }
@@ -144,65 +154,135 @@ namespace TrainingSystem.Controllers
             return View(trainingCourse);
         }
         // POST: TrainingCourses/Edit/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int id,
-            TrainingCourse trainingCourse)
+ [HttpPost]
+ [ValidateAntiForgeryToken]
+ public async Task<IActionResult> Edit(
+     int id,
+     TrainingCourse trainingCourse)
+ {
+     if (id != trainingCourse.CourseId)
+     {
+         return NotFound();
+     }
 
-        {
+     // 1. 從資料庫取得原本課程（保留追蹤）
+     var existingCourse = await _context.TrainingCourses
+         .FirstOrDefaultAsync(c => c.CourseId == id);
 
-            if (id != trainingCourse.CourseId)
-            {
-                return NotFound();
-            }
-            //防呆課程結束後不能改
-            var existingCourse = await _context.TrainingCourses
-               .AsNoTracking()
-               .FirstOrDefaultAsync(c => c.CourseId == id);
+     if (existingCourse == null)
+     {
+         return NotFound();
+     }
 
-            if (existingCourse == null)
-            {
-                return NotFound();
-            }
+     // 2. 已結束課程不允許修改
+     if (HasCourseEnded(existingCourse))
+     {
+         return BadRequest("課程已結束，無法修改。");
+     }
 
-            if (!existingCourse.IsActive)
-            {
-                return BadRequest("課程已結束，無法修改。");
-            }
+     // 3. 驗證資料
+     if (!ModelState.IsValid)
+     {
+         return View(trainingCourse);
+     }
 
-            if (ModelState.IsValid)
-            {
-                if (trainingCourse.EndTime <= trainingCourse.StartTime)
-                {
-                    ModelState.AddModelError(
-                        "EndTime",
-                        "結束時間必須晚於開始時間。");
+     if (trainingCourse.EndTime <= trainingCourse.StartTime)
+     {
+         ModelState.AddModelError(
+             "EndTime",
+             "結束時間必須晚於開始時間。");
 
-                    return View(trainingCourse);
-                }
+         return View(trainingCourse);
+     }
 
-                try
-                {
-                    _context.Update(trainingCourse);
+     // 4. 判斷是否從啟用改成停用
+     bool isDeactivating =
+         existingCourse.IsActive && !trainingCourse.IsActive;
 
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!TrainingCourseExists(trainingCourse.CourseId))
-                    {
-                        return NotFound();
-                    }
+     int deletedRegistrations = 0;
 
-                    throw;
-                }
+     // 5. 如果要停用，檢查課程是否已開始
+     if (isDeactivating)
+     {
+         var startDateTime = existingCourse.CourseDate
+             .ToDateTime(existingCourse.StartTime);
 
-                return RedirectToAction(nameof(Index));
-            }
+         if (DateTime.Now >= startDateTime)
+         {
+             ModelState.AddModelError(
+                 "IsActive",
+                 "課程已開始，無法停用。");
 
-            return View(trainingCourse);
-        }
+             return View(trainingCourse);
+         }
+
+         // 6. 檢查是否已有簽到紀錄
+         bool hasRecords = await _context.TrainingRecords
+             .AnyAsync(r => r.CourseId == id);
+
+         if (hasRecords)
+         {
+             ModelState.AddModelError(
+                 "IsActive",
+                 "此課程已有簽到紀錄，無法停用。");
+
+             return View(trainingCourse);
+         }
+     }
+
+     // 7. 開始資料庫交易
+     await using var transaction =
+         await _context.Database.BeginTransactionAsync();
+
+     try
+     {
+         // 8. 如果是停用，刪除所有報名紀錄
+         if (isDeactivating)
+         {
+             var registrations = await _context.TrainingRegistrations
+                 .Where(r => r.CourseId == id)
+                 .ToListAsync();
+
+             deletedRegistrations = registrations.Count;
+
+             _context.TrainingRegistrations.RemoveRange(registrations);
+         }
+
+         // 9. 更新允許修改的課程欄位
+         existingCourse.CourseName = trainingCourse.CourseName;
+         existingCourse.Description = trainingCourse.Description;
+         existingCourse.CourseDate = trainingCourse.CourseDate;
+         existingCourse.StartTime = trainingCourse.StartTime;
+         existingCourse.EndTime = trainingCourse.EndTime;
+         existingCourse.Location = trainingCourse.Location;
+         existingCourse.Capacity = trainingCourse.Capacity;
+         existingCourse.IsActive = trainingCourse.IsActive;
+
+         // 10. 儲存
+         await _context.SaveChangesAsync();
+
+         // 11. 完成交易
+         await transaction.CommitAsync();
+     }
+     catch
+     {
+         await transaction.RollbackAsync();
+         throw;
+     }
+
+     // 12. 顯示結果
+     if (isDeactivating)
+     {
+         TempData["Success"] =
+             $"課程停用成功，已刪除 {deletedRegistrations} 筆報名紀錄。";
+     }
+     else
+     {
+         TempData["Success"] = "課程修改成功。";
+     }
+
+     return RedirectToAction(nameof(Index));
+ }
         //課程狀態切換
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -223,7 +303,8 @@ namespace TrainingSystem.Controllers
             return RedirectToAction(nameof(Index));
         }
         //
-        //刪除多餘課程
+
+        // 刪除課程
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
@@ -233,15 +314,54 @@ namespace TrainingSystem.Controllers
 
             if (trainingCourse == null)
             {
-                return NotFound();
+                TempData["Error"] = "找不到此課程，可能已經被刪除。";
+                return RedirectToAction(nameof(Index));
             }
 
-            _context.TrainingCourses.Remove(trainingCourse);
+            // 1. 檢查是否還有報名紀錄
+            bool hasRegistrations = await _context.TrainingRegistrations
+                .AnyAsync(r => r.CourseId == id);
 
-            await _context.SaveChangesAsync();
+            if (hasRegistrations)
+            {
+                TempData["Error"] =
+                    "此課程仍有員工報名紀錄，請先處理報名資料後再刪除。";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            // 2. 檢查是否還有簽到紀錄
+            bool hasRecords = await _context.TrainingRecords
+                .AnyAsync(r => r.CourseId == id);
+
+            if (hasRecords)
+            {
+                TempData["Error"] =
+                    "此課程仍有簽到紀錄，為保留歷史資料，目前無法刪除。";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            // 3. 執行刪除
+            try
+            {
+                _context.TrainingCourses.Remove(trainingCourse);
+
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] = "課程刪除成功。";
+            }
+            catch (DbUpdateException)
+            {
+                // 避免資料庫外鍵限制直接顯示例外畫面
+                TempData["Error"] =
+                    "課程刪除失敗，因為仍有其他相關資料使用此課程。";
+
+            }
 
             return RedirectToAction(nameof(Index));
         }
+
 
         // =========================
         // 查看課程簽到紀錄

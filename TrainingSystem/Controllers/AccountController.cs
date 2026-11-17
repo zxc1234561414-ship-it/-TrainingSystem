@@ -1,12 +1,14 @@
-﻿using System.Security.Claims;
-
-using Microsoft.AspNetCore.Authentication;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-
+using System.Security.Claims;
 using TrainingSystem.Models;
+using TrainingSystem.Services.SSO;
 
 namespace TrainingSystem.Controllers
 {
@@ -184,8 +186,24 @@ namespace TrainingSystem.Controllers
 
             return View();
         }
+        //===========================================================================================
 
+        [HttpGet]
+        public IActionResult LoginWithSso(string? returnUrl = null)
+        {
+            var properties = new AuthenticationProperties
+            {
+                RedirectUri = Url.IsLocalUrl(returnUrl)
+                    ? returnUrl
+                    : "/Course/List"
+            };
 
+            return Challenge(
+                properties,
+                OpenIdConnectDefaults.AuthenticationScheme);
+        }
+      
+        //========================================================================//
         // POST: Account/Login
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -221,7 +239,14 @@ namespace TrainingSystem.Controllers
 
                 return View();
             }
+            if (string.IsNullOrWhiteSpace(employee.PasswordHash))
+            {
+                ModelState.AddModelError(
+                    "",
+                    "此帳號尚未設定密碼，請從單一入口網登入。");
 
+                return View();
+            }
 
             // 4. 驗證密碼
             var result =
@@ -277,7 +302,8 @@ namespace TrainingSystem.Controllers
                     //ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8),//有效時間8小時
                     //AllowRefresh = true//有使用會刷新
                 });
-
+            // 記錄這次是從教育訓練自己的登入頁登入
+            HttpContext.Session.SetString("FromPortal", "false");
 
             // 7. 登入成功
             if (!string.IsNullOrEmpty(returnUrl) &&
@@ -438,17 +464,117 @@ namespace TrainingSystem.Controllers
         // Logout
         // =========================
 
+
         // POST: Account/Logout
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
+            await SignOutTrainingSystemAsync(
+                revokeSsoTokens: true);
+
+            return RedirectToAction("Index", "Home");
+        }
+        [HttpGet]
+        public async Task<IActionResult> BackToPortal()
+        {
+            var configuration = HttpContext.RequestServices
+                .GetRequiredService<IConfiguration>();
+
+            var portalUrl =
+                configuration["FrontendSettings:PortalUrl"];
+
+            if (string.IsNullOrWhiteSpace(portalUrl))
+            {
+                return StatusCode(500, "PortalUrl 尚未設定");
+            }
+
+            // 只清除 TrainingSystem 本地登入狀態
+            // 保留 SSO 的登入狀態及 Token
+            await SignOutTrainingSystemAsync(
+                revokeSsoTokens: false);
+
+            return Redirect(portalUrl);
+        }
+        // 共用登出處理
+        private async Task SignOutTrainingSystemAsync(
+            bool revokeSsoTokens)
+        {
+            // 取得目前登入資訊
+            var authResult = await HttpContext.AuthenticateAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme);
+
+            // 取得 SSO Session ID
+            var sessionId = authResult.Principal?
+                .FindFirst("SsoSessionId")?.Value;
+
+            if (revokeSsoTokens &&
+                authResult.Succeeded &&
+                authResult.Properties != null)
+            {
+                var accessToken =
+                    authResult.Properties.GetTokenValue("access_token");
+
+                var refreshToken =
+                    authResult.Properties.GetTokenValue("refresh_token");
+
+                var revokeService = HttpContext.RequestServices
+                    .GetRequiredService<ISsoRevokeService>();
+
+                var logger = HttpContext.RequestServices
+                    .GetRequiredService<ILogger<AccountController>>();
+
+                // 撤銷 Refresh Token
+                if (!string.IsNullOrWhiteSpace(refreshToken))
+                {
+                    try
+                    {
+                        await revokeService.RevokeAsync(
+                            refreshToken,
+                            "refresh_token");
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(
+                            ex,
+                            "SSO Refresh Token 撤銷失敗");
+                    }
+                }
+
+                // 撤銷 Access Token
+                if (!string.IsNullOrWhiteSpace(accessToken))
+                {
+                    try
+                    {
+                        await revokeService.RevokeAsync(
+                            accessToken,
+                            "access_token");
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(
+                            ex,
+                            "SSO Access Token 撤銷失敗");
+                    }
+                }
+            }
+
+            // 清除 Singleton 中該使用者的舊 Token 狀態
+            if (!string.IsNullOrWhiteSpace(sessionId))
+            {
+                var tokenCoordinator = HttpContext.RequestServices
+                    .GetRequiredService<SsoTokenCoordinator>();
+
+                tokenCoordinator.Remove(sessionId);
+            }
+
+            // 清除 TrainingSystem Cookie
             await HttpContext.SignOutAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme);
 
-            return RedirectToAction(
-                "Index",
-                "Home");
+            // 清除 TrainingSystem Session
+            HttpContext.Session.Clear();
         }
+
     }
 }

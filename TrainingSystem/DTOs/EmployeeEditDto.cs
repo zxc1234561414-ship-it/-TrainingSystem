@@ -9,7 +9,7 @@
 
         public string EmployeeName { get; set; } = null!;
 
-        public int DepartmentId { get; set; }
+        public int? DepartmentId { get; set; }
 
         public int AccountLevelId { get; set; }
 

@@ -8,6 +8,35 @@
 }
 
 <h1>教育訓練課程</h1>
+@* 操作成功訊息 *@
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show"
+         role="alert">
+        @TempData["Success"]
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
+    </div>
+}
+
+@* 操作失敗訊息 *@
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show"
+         role="alert">
+        @TempData["Error"]
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
+    </div>
+}
 
 <!-- 關鍵字搜尋 -->
 <form asp-action="Index"
@@ -154,19 +183,22 @@
                         </form>
                     }
 
-                    <!-- 刪除 -->
-                    <form asp-action="Delete"
-                          asp-route-id="@course.CourseId"
-                          method="post"
-                          style="display:inline;"
-                          onsubmit="return confirm('確定要刪除這門課程嗎？');">
+                    <!-- 刪除：課程尚未結束才顯示 -->
+                    @if (DateTime.Now < course.CourseDate.ToDateTime(course.EndTime))
+                    {
+                        <form asp-action="Delete"
+                              asp-route-id="@course.CourseId"
+                              method="post"
+                              style="display:inline;"
+                              onsubmit="return confirm('確定要刪除這門課程嗎？');">
 
-                        <button type="submit"
-                                class="btn btn-danger btn-sm">
-                            刪除
-                        </button>
+                            <button type="submit"
+                                    class="btn btn-danger btn-sm">
+                                刪除
+                            </button>
 
-                    </form>
+                        </form>
+                    }
 
                 </td>
 
