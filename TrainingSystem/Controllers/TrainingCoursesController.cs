@@ -87,6 +87,15 @@ namespace TrainingSystem.Controllers
 
             if (ModelState.IsValid)
             {
+                // 不允許建立今天以前的課程
+                if (trainingCourse.CourseDate < DateOnly.FromDateTime(DateTime.Today))
+                {
+                    ModelState.AddModelError(
+                        "CourseDate",
+                        "課程日期不可早於今天。");
+
+                    return View(trainingCourse);
+                }
                 if (trainingCourse.EndTime <= trainingCourse.StartTime)
                 {
                     ModelState.AddModelError(
@@ -186,7 +195,17 @@ namespace TrainingSystem.Controllers
          return View(trainingCourse);
      }
 
-     if (trainingCourse.EndTime <= trainingCourse.StartTime)
+            // 不允許將課程日期修改成今天以前
+            if (trainingCourse.CourseDate < DateOnly.FromDateTime(DateTime.Today))
+            {
+                ModelState.AddModelError(
+                    "CourseDate",
+                    "課程日期不可早於今天。");
+
+                return View(trainingCourse);
+            }
+
+            if (trainingCourse.EndTime <= trainingCourse.StartTime)
      {
          ModelState.AddModelError(
              "EndTime",

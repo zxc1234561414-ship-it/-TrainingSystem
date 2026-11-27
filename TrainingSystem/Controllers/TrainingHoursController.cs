@@ -26,8 +26,10 @@ namespace TrainingSystem.Controllers
         // 一般員工：累積的時數
         // =========================
 
-        public async Task<IActionResult> MyHours()
+
+        public async Task<IActionResult> MyHours(int? year, int? quarter)
         {
+            // 1. 取得目前登入員工 ID
             var employeeIdString =
                 User.FindFirst(
                     System.Security.Claims.ClaimTypes.NameIdentifier)
@@ -40,28 +42,41 @@ namespace TrainingSystem.Controllers
 
             int employeeId = int.Parse(employeeIdString);
 
-            int year = DateTime.Now.Year;
+            // 2. 設定預設年度與季度
+            int selectedYear = year ?? DateTime.Now.Year;
+            int selectedQuarter = quarter ?? GetCurrentQuarter();
 
+            // 3. 計算季度日期範圍
+            var (startDate, endDate) =
+                GetQuarterDateRange(selectedYear, selectedQuarter);
+
+            // 4. 查詢員工資料
             var employee = await _context.Employees
                 .FirstOrDefaultAsync(e =>
-                    e.EmployeeId == employeeId);
+                 e.EmployeeId == employeeId &&
+                 e.IsActive);
 
             if (employee == null)
             {
                 return NotFound();
             }
 
+            // 5. 查詢指定年度、季度的訓練紀錄
             var records = await _context.TrainingRecords
                 .Include(r => r.Course)
                 .Where(r =>
                     r.EmployeeId == employeeId &&
-                    r.CheckInTime.Year == year)
+                    r.Course.CourseDate >= startDate &&
+                    r.Course.CourseDate < endDate)
                 .OrderByDescending(r => r.CheckInTime)
                 .ToListAsync();
 
+            // 6. 傳遞資料給 View
             ViewBag.Employee = employee;
-            ViewBag.Year = year;
+            ViewBag.Year = selectedYear;
+            ViewBag.Quarter = selectedQuarter;
 
+            // 7. 計算目前季度的總認列時數
             ViewBag.TotalHours = records
                 .Sum(r => r.RecognizedHours);
 
@@ -69,57 +84,88 @@ namespace TrainingSystem.Controllers
         }
 
 
+
         // =========================
         // 管理者：所有員工時數
         // =========================
 
+
         [Authorize(Roles = "教育訓練管理者,系統管理者")]
-        public async Task<IActionResult> AllHours(string? searchString, int? year,
-       int page = 1)
+        public async Task<IActionResult> AllHours(
+            string? searchString,
+            int? year,
+            int? quarter,
+            int page = 1)
         {
             const int pageSize = 10;
-            int selectedYear = year ?? DateTime.Now.Year;
 
+            // 1. 設定年度與季度
+            int selectedYear = year ?? DateTime.Now.Year;
+            int selectedQuarter = quarter ?? GetCurrentQuarter();
+
+            // 2. 計算季度日期範圍
+            var (startDate, endDate) =
+                GetQuarterDateRange(selectedYear, selectedQuarter);
+
+            // 3. 查詢所有員工的季度訓練時數
             var query = _context.Employees
+                .Where(e => e.IsActive)
                 .Select(e => new EmployeeTrainingHoursDto
-                {
+     {
                     EmployeeId = e.EmployeeId,
                     EmployeeNo = e.EmployeeNo,
                     EmployeeName = e.EmployeeName,
-                    DepartmentName = e.Department.DepartmentName,
+                    DepartmentName = e.Department == null
+                    ? "未設定部門"
+                    : e.Department.DepartmentName,
                     Year = selectedYear,
 
                     TotalHours = _context.TrainingRecords
-                .Where(r =>
-                      r.EmployeeId == e.EmployeeId &&
-                       r.CheckInTime.Year == selectedYear)
-                       .Sum(r => r.RecognizedHours)
+                        .Where(r =>
+                            r.EmployeeId == e.EmployeeId &&
+                            r.Course.CourseDate >= startDate &&
+                            r.Course.CourseDate < endDate)
+                        .Sum(r => r.RecognizedHours)
                 });
 
+            // 4. 保留原本員工搜尋功能
             query = _searchService.SearchTrainingHours(
                 query,
                 searchString);
 
             query = query.OrderBy(e => e.EmployeeNo);
 
+            // 5. 分頁
             var result = await _paginationService.PaginateAsync(
                 query,
                 page,
                 pageSize);
 
+            // 6. 傳遞篩選條件給 View
             ViewData["SearchString"] = searchString;
             ViewBag.SelectedYear = selectedYear;
+            ViewBag.SelectedQuarter = selectedQuarter;
 
             return View(result);
         }
+
         // 管理者：查看員工上過哪些課
+
         [Authorize(Roles = "教育訓練管理者,系統管理者")]
         public async Task<IActionResult> EmployeeRecords(
             int id,
-            int? year)
+            int? year,
+            int? quarter)
         {
+            // 1. 設定年度與季度
             int selectedYear = year ?? DateTime.Now.Year;
+            int selectedQuarter = quarter ?? GetCurrentQuarter();
 
+            // 2. 計算季度日期範圍
+            var (startDate, endDate) =
+                GetQuarterDateRange(selectedYear, selectedQuarter);
+
+            // 3. 查詢員工資料
             var employee = await _context.Employees
                 .Include(e => e.Department)
                 .FirstOrDefaultAsync(e => e.EmployeeId == id);
@@ -129,11 +175,13 @@ namespace TrainingSystem.Controllers
                 return NotFound();
             }
 
+            // 4. 查詢該員工指定季度的訓練紀錄
             var records = await _context.TrainingRecords
                 .Include(r => r.Course)
                 .Where(r =>
                     r.EmployeeId == id &&
-                    r.CheckInTime.Year == selectedYear)
+                    r.Course.CourseDate >= startDate &&
+                    r.Course.CourseDate < endDate)
                 .OrderByDescending(r => r.Course.CourseDate)
                 .ThenBy(r => r.Course.StartTime)
                 .Select(r => new EmployeeTrainingRecordDto
@@ -149,37 +197,82 @@ namespace TrainingSystem.Controllers
                 })
                 .ToListAsync();
 
+            // 5. 傳遞資料給 View
             ViewBag.Employee = employee;
             ViewBag.SelectedYear = selectedYear;
+            ViewBag.SelectedQuarter = selectedQuarter;
 
             return View(records);
         }
+
+
+        //加入季度功能
+        // 取得目前季度
+        private static int GetCurrentQuarter()
+        {
+            return ((DateTime.Now.Month - 1) / 3) + 1;
+        }
+
+        // 取得指定年度與季度的日期範圍
+        private static (DateOnly StartDate, DateOnly EndDate) GetQuarterDateRange(
+            int year,
+            int quarter)
+        {
+            if (quarter < 1 || quarter > 4)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(quarter),
+                    "季度必須介於 1 到 4。");
+            }
+
+            int startMonth = (quarter - 1) * 3 + 1;
+
+            DateOnly startDate = new DateOnly(year, startMonth, 1);
+            DateOnly endDate = startDate.AddMonths(3);
+
+            return (startDate, endDate);
+        }
+
 
         // =========================
         // 管理者：匯出 CSV
         // =========================
 
-        [Authorize(Roles = "教育訓練管理者,系統管理者")]
-        public async Task<IActionResult> Export(int? year)
-        {
-            int selectedYear = year ?? DateTime.Now.Year;
 
+        [Authorize(Roles = "教育訓練管理者,系統管理者")]
+        public async Task<IActionResult> Export(int? year, int? quarter)
+        {
+            // 1. 設定年度與季度
+            int selectedYear = year ?? DateTime.Now.Year;
+            int selectedQuarter = quarter ?? GetCurrentQuarter();
+
+            // 2. 計算季度日期範圍
+            var (startDate, endDate) =
+                GetQuarterDateRange(selectedYear, selectedQuarter);
+
+            // 3. 查詢所有員工
             var employees = await _context.Employees
+                 .Where(e => e.IsActive)
                 .Include(e => e.Department)
                 .OrderBy(e => e.EmployeeNo)
                 .ToListAsync();
 
+            // 4. 查詢指定季度的訓練紀錄
             var records = await _context.TrainingRecords
-                .Where(r => r.CheckInTime.Year == selectedYear)
+                .Where(r =>
+                    r.Course.CourseDate >= startDate &&
+                    r.Course.CourseDate < endDate)
                 .ToListAsync();
 
+            // 5. 建立 CSV
             var csv = new System.Text.StringBuilder();
 
             csv.Append('\uFEFF');
 
             csv.AppendLine(
-                $"員工編號,員工姓名,部門,{selectedYear}年教育訓練總時數");
+                $"員工編號,員工姓名,部門,{selectedYear}年第{selectedQuarter}季教育訓練總時數");
 
+            // 6. 計算每位員工的季度總時數
             foreach (var employee in employees)
             {
                 var totalHours = records
@@ -189,17 +282,19 @@ namespace TrainingSystem.Controllers
                 csv.AppendLine(
                     $"{employee.EmployeeNo}," +
                     $"{employee.EmployeeName}," +
-                    $"{employee.Department.DepartmentName}," +
+                    $"{employee.Department?.DepartmentName ?? "未設定部門"}," +
                     $"{totalHours:0.##}");
             }
 
+            // 7. 產生 CSV 檔案
             var bytes =
                 System.Text.Encoding.UTF8.GetBytes(csv.ToString());
 
             return File(
                 bytes,
                 "text/csv",
-                $"教育訓練時數_{selectedYear}.csv");
+                $"教育訓練時數_{selectedYear}_Q{selectedQuarter}.csv");
         }
+
     }
 }

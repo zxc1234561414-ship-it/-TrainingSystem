@@ -10,9 +10,49 @@
 
     <hr />
 
-  <div class="alert alert-info">
-    目前顯示：<strong>@ViewBag.Year 年</strong>訓練時數
-</div>
+ 
+    <div class="alert alert-info">
+        目前顯示：
+        <strong>@ViewBag.Year 年第 @ViewBag.Quarter 季</strong>
+        訓練時數
+    </div>
+
+    <form asp-action="MyHours" method="get" class="row g-2 mb-3">
+
+        <div class="col-auto">
+            <select name="year" class="form-select">
+                @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 5; y--)
+                {
+                    <option value="@y" selected="@(y == (int)ViewBag.Year)">
+                        @y 年
+                    </option>
+                }
+            </select>
+        </div>
+
+        <div class="col-auto">
+            <select name="quarter" class="form-select">
+                @for (int q = 1; q <= 4; q++)
+                {
+                    <option value="@q" selected="@(q == (int)ViewBag.Quarter)">
+                        第 @q 季
+                    </option>
+                }
+            </select>
+        </div>
+
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">
+                查詢
+            </button>
+        </div>
+
+    </form>
+
+    <div class="alert alert-success">
+        本季度累積認列時數：
+        <strong>@(((double)ViewBag.TotalHours).ToString("0.##")) 小時</strong>
+    </div>
 
     <h4>訓練紀錄</h4>
 

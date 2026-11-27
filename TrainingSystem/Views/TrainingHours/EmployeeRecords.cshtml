@@ -5,6 +5,7 @@
 
     var employee = ViewBag.Employee as TrainingSystem.Models.Employee;
     int selectedYear = ViewBag.SelectedYear;
+    int selectedQuarter = ViewBag.SelectedQuarter;
 }
 
 <h1>員工訓練紀錄</h1>
@@ -24,6 +25,7 @@
            name="id"
            value="@employee?.EmployeeId" />
 
+    <!-- 年度 -->
     <div class="col-auto">
         <select name="year" class="form-select">
 
@@ -32,6 +34,21 @@
                 <option value="@y"
                         selected="@(y == selectedYear)">
                     @y 年
+                </option>
+            }
+
+        </select>
+    </div>
+
+    <!-- 季度 -->
+    <div class="col-auto">
+        <select name="quarter" class="form-select">
+
+            @for (int q = 1; q <= 4; q++)
+            {
+                <option value="@q"
+                        selected="@(q == selectedQuarter)">
+                    第 @q 季
                 </option>
             }
 
@@ -47,6 +64,8 @@
 
     <div class="col-auto">
         <a asp-action="AllHours"
+           asp-route-year="@selectedYear"
+           asp-route-quarter="@selectedQuarter"
            class="btn btn-secondary">
             返回員工時數
         </a>
@@ -57,7 +76,7 @@
 @if (!Model.Any())
 {
     <div class="alert alert-info">
-        @selectedYear 年沒有訓練紀錄。
+        @selectedYear 年第 @selectedQuarter 季沒有訓練紀錄。
     </div>
 }
 else

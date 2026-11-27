@@ -1,11 +1,14 @@
 ﻿@model TrainingSystem.Models.DTOs.PagedResultDto<TrainingSystem.Models.DTOs.EmployeeTrainingHoursDto>
+
 @{
     ViewData["Title"] = "員工訓練時數";
-}
-@{
+
     int selectedYear = ViewBag.SelectedYear ?? DateTime.Now.Year;
+    int selectedQuarter = ViewBag.SelectedQuarter ?? 1;
 }
+
 <h1>員工訓練時數</h1>
+
 <form asp-action="AllHours" method="get" class="row g-2 mb-3">
 
     <div class="col-md-6">
@@ -15,16 +18,30 @@
                class="form-control"
                placeholder="請輸入員工編號、姓名或部門" />
     </div>
+
+    <!-- 年度 -->
     <div class="col-auto">
-    <select name="year" class="form-select">
-        @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 5; y--)
-        {
-            <option value="@y" selected="@(y == selectedYear)">
-                @y 年
-            </option>
-        }
-    </select>
-</div>
+        <select name="year" class="form-select">
+            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 5; y--)
+            {
+                <option value="@y" selected="@(y == selectedYear)">
+                    @y 年
+                </option>
+            }
+        </select>
+    </div>
+
+    <!-- 季度 -->
+    <div class="col-auto">
+        <select name="quarter" class="form-select">
+            @for (int q = 1; q <= 4; q++)
+            {
+                <option value="@q" selected="@(q == selectedQuarter)">
+                    第 @q 季
+                </option>
+            }
+        </select>
+    </div>
 
     <div class="col-auto">
         <button type="submit" class="btn btn-primary">
@@ -40,16 +57,19 @@
 
 </form>
 
+<!-- CSV 匯出 -->
 <div class="mb-3">
     <a asp-controller="TrainingHours"
-   asp-action="Export"
-   asp-route-year="@ViewBag.SelectedYear"
-   class="btn btn-success">
-    匯出 CSV
-</a>
+       asp-action="Export"
+       asp-route-year="@selectedYear"
+       asp-route-quarter="@selectedQuarter"
+       class="btn btn-success">
+        匯出 CSV
+    </a>
 </div>
 
-@if (!Model.Items.Any()){
+@if (!Model.Items.Any())
+{
     <div class="alert alert-info">
         目前沒有員工資料。
     </div>
@@ -86,58 +106,71 @@ else
                             </strong>
                             小時
                         </td>
+
                         <td>
-                          <a asp-action="EmployeeRecords"
-                           asp-route-id="@employee.EmployeeId"
-                           class="btn btn-info btn-sm">
-                           查看上課紀錄
-                          </a>
+                            <a asp-action="EmployeeRecords"
+                               asp-route-id="@employee.EmployeeId"
+                               asp-route-year="@selectedYear"
+                               asp-route-quarter="@selectedQuarter"
+                               class="btn btn-info btn-sm">
+                                查看上課紀錄
+                            </a>
                         </td>
                     </tr>
                 }
             </tbody>
 
         </table>
+
         @if (Model.TotalPages > 1)
-{
-    <nav aria-label="員工時數分頁">
+        {
+            <nav aria-label="員工時數分頁">
 
-        <ul class="pagination">
+                <ul class="pagination">
 
-            <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
-                <a class="page-link"
-                   asp-action="AllHours"
-                   asp-route-page="@(Model.CurrentPage - 1)"
-                   asp-route-searchString="@ViewData["SearchString"]">
-                    上一頁
-                </a>
-            </li>
+                    <!-- 上一頁 -->
+                    <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="AllHours"
+                           asp-route-page="@(Model.CurrentPage - 1)"
+                           asp-route-searchString="@ViewData["SearchString"]"
+                           asp-route-year="@selectedYear"
+                           asp-route-quarter="@selectedQuarter">
+                            上一頁
+                        </a>
+                    </li>
 
-            @for (int i = 1; i <= Model.TotalPages; i++)
-            {
-                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
-                    <a class="page-link"
-                       asp-action="AllHours"
-                       asp-route-page="@i"
-                       asp-route-searchString="@ViewData["SearchString"]">
-                        @i
-                    </a>
-                </li>
-            }
+                    <!-- 頁碼 -->
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="AllHours"
+                               asp-route-page="@i"
+                               asp-route-searchString="@ViewData["SearchString"]"
+                               asp-route-year="@selectedYear"
+                               asp-route-quarter="@selectedQuarter">
+                                @i
+                            </a>
+                        </li>
+                    }
 
-            <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
-                <a class="page-link"
-                   asp-action="AllHours"
-                   asp-route-page="@(Model.CurrentPage + 1)"
-                   asp-route-searchString="@ViewData["SearchString"]">
-                    下一頁
-                </a>
-            </li>
+                    <!-- 下一頁 -->
+                    <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="AllHours"
+                           asp-route-page="@(Model.CurrentPage + 1)"
+                           asp-route-searchString="@ViewData["SearchString"]"
+                           asp-route-year="@selectedYear"
+                           asp-route-quarter="@selectedQuarter">
+                            下一頁
+                        </a>
+                    </li>
 
-        </ul>
+                </ul>
 
-    </nav>
-}
+            </nav>
+        }
 
     </div>
 }

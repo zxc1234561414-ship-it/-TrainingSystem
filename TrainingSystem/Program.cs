@@ -10,8 +10,18 @@ using TrainingSystem.DTOs.SSO;
 using TrainingSystem.Models;
 using TrainingSystem.Services;
 using TrainingSystem.Services.SSO;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 固定網站使用台灣文化格式及 24 小時制
+var cultureInfo = new CultureInfo("zh-TW");
+
+cultureInfo.DateTimeFormat.ShortTimePattern = "HH:mm";
+cultureInfo.DateTimeFormat.LongTimePattern = "HH:mm:ss";
+
+CultureInfo.DefaultThreadCurrentCulture = cultureInfo;
+CultureInfo.DefaultThreadCurrentUICulture = cultureInfo;
 
 // ======================================================
 // SSO OIDC 設定
