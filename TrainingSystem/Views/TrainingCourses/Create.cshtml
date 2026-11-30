@@ -7,7 +7,7 @@
 <h1>新增教育訓練課程</h1>
 
 <form asp-action="Create" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div asp-validation-summary="All" class="text-danger"></div>
 
     <div class="mb-3">
         <label asp-for="CourseName" class="form-label">
@@ -48,9 +48,10 @@
         </label>
 
         <input asp-for="StartTime"
-               type="time"
-               class="form-control"
-               step="60" />
+               type="text"
+               class="form-control time-picker"
+               placeholder="請選擇開始時間"
+               autocomplete="off" />
     </div>
 
 
@@ -60,9 +61,10 @@
         </label>
 
         <input asp-for="EndTime"
-               type="time"
-               class="form-control"
-               step="60" />
+               type="text"
+               class="form-control time-picker"
+               placeholder="請選擇結束時間"
+               autocomplete="off" />
         <span asp-validation-for="EndTime"
               class="text-danger"></span>
     </div>
@@ -75,6 +77,20 @@
 
         <input asp-for="Location"
                class="form-control" />
+    </div>
+
+    <!-- Google Maps 地圖（選填） -->
+    <div class="mb-3">
+        <label class="form-label">Google Maps 地圖（選填）</label>
+
+        <textarea name="mapDto.MapEmbedCode"
+                  class="form-control"
+                  rows="4"
+                  placeholder="請貼上 Google Maps 提供的 iframe 嵌入程式碼"></textarea>
+
+        <small class="text-muted">
+            請至 Google Maps 分享 → 嵌入地圖 → 複製 HTML 程式碼。
+        </small>
     </div>
 
 

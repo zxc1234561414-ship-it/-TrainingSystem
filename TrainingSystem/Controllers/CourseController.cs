@@ -107,6 +107,7 @@ namespace TrainingSystem.Controllers
                     StartTime = c.StartTime,
                     EndTime = c.EndTime,
                     Location = c.Location,
+                    MapEmbedUrl = c.MapEmbedUrl,
                     CourseHours = (decimal)(c.EndTime - c.StartTime).TotalHours,
                     IsRegistered = c.TrainingRegistrations
                    .Any(r => r.EmployeeId == employeeId)

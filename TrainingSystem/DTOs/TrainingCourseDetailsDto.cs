@@ -15,6 +15,8 @@
         public TimeOnly EndTime { get; set; }
 
         public string? Location { get; set; }
+        // Google Maps 嵌入網址
+        public string? MapEmbedUrl { get; set; }
 
         public decimal CourseHours { get; set; }
 

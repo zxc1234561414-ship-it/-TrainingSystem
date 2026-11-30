@@ -10,6 +10,9 @@
 
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+             <!-- Flatpickr 時間選擇器 -->
+    <link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 
     <link rel="stylesheet"
           href="~/css/site.css"
@@ -18,6 +21,10 @@
     <link rel="stylesheet"
           href="~/TrainingSystem.styles.css"
           asp-append-version="true" />
+    <!-- Leaflet 地圖 -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
 </head>
 
 <body>
@@ -176,7 +183,7 @@
 
     @if (User.Identity?.IsAuthenticated == true)
     {
-        // 判斷是否由單一入口 SSO 進入
+      
 // 判斷是否由單一入口 SSO 進入
 var fromPortal = User.HasClaim("FromPortal", "true");
 
@@ -281,10 +288,21 @@ Console.WriteLine("======================================");
     <!-- JavaScript -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
 
+    <!-- Bootstrap -->
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 
-    <script src="~/js/site.js"
-            asp-append-version="true"></script>
+    <!-- Leaflet 地圖 -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- 自訂地點搜尋 -->
+    <script src="~/js/location-map.js" asp-append-version="true"></script>
+
+    <!-- 網站共用 JS -->
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- Flatpickr 時間選擇器 -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="~/js/time-picker.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 

@@ -7,6 +7,7 @@
 <h1>修改教育訓練課程</h1>
 
 <form asp-action="Edit" method="post">
+    <div asp-validation-summary="All" class="text-danger"></div>
 
     <input type="hidden" asp-for="CourseId" />
 
@@ -47,9 +48,10 @@
         </label>
 
         <input asp-for="StartTime"
-               type="time"
-               class="form-control"
-               step="60" />
+               type="text"
+               class="form-control time-picker"
+               placeholder="請選擇開始時間"
+               autocomplete="off" />
     </div>
 
     <div class="mb-3">
@@ -58,9 +60,10 @@
         </label>
 
         <input asp-for="EndTime"
-               type="time"
-               class="form-control"
-               step="60" />
+               type="text"
+               class="form-control time-picker"
+               placeholder="請選擇結束時間"
+               autocomplete="off" />
 
         <span asp-validation-for="EndTime"
               class="text-danger"></span>
@@ -73,6 +76,56 @@
 
         <input asp-for="Location"
                class="form-control" />
+    </div>
+
+    <!-- Google Maps 地圖設定 -->
+    <div class="mb-3">
+        <label class="form-label">Google Maps 地圖</label>
+
+        @if (!string.IsNullOrWhiteSpace(Model.MapEmbedUrl))
+        {
+            <div class="mb-3">
+                <p>目前課程地圖：</p>
+
+                <div class="ratio ratio-16x9">
+                    <iframe src="@Model.MapEmbedUrl"
+                            style="border:0;"
+                            allowfullscreen
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">目前尚未設定地圖。</p>
+        }
+
+        <label class="form-label">新增或更換地圖（選填）</label>
+
+        <textarea name="mapDto.MapEmbedCode"
+                  class="form-control"
+                  rows="4"
+                  placeholder="請貼上 Google Maps 提供的 iframe 嵌入程式碼"></textarea>
+
+        <small class="text-muted">
+            留白代表保留原本地圖；輸入新的 iframe 程式碼即可更換。
+        </small>
+    </div>
+
+    <div class="mb-3">
+        <div class="form-check">
+            <input type="checkbox"
+                   name="mapDto.RemoveMap"
+                   value="true"
+                   class="form-check-input"
+                   id="RemoveMap" />
+
+            <label class="form-check-label" for="RemoveMap">
+                移除此課程地圖
+            </label>
+        </div>
     </div>
 
     <div class="mb-3">

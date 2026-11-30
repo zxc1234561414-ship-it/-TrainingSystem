@@ -19,6 +19,9 @@ public partial class TrainingCourse
 
     public string? Location { get; set; }
 
+    // Google Maps 嵌入網址（選填）
+    public string? MapEmbedUrl { get; set; }
+
     public int? Capacity { get; set; }
 
     public bool IsActive { get; set; }

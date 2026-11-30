@@ -5,6 +5,8 @@ using TrainingSystem.Models;
 //目前這裡給管理者做使用
 using System.Security.Claims;//目前登入者
 using TrainingSystem.Services;//使用關鍵字搜尋
+using TrainingSystem.Models.DTOs;//接收地圖 DTO
+using System.Text.RegularExpressions;//解析 iframe 的 src 網址
 
 namespace TrainingSystem.Controllers
 {
@@ -80,11 +82,13 @@ namespace TrainingSystem.Controllers
             return View();
         }
         // POST: TrainingCourses/Create===============儲存
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(TrainingCourse trainingCourse)
+        public async Task<IActionResult> Create(
+            TrainingCourse trainingCourse,
+            TrainingCourseMapDto mapDto)
         {
-
             if (ModelState.IsValid)
             {
                 // 不允許建立今天以前的課程
@@ -96,6 +100,7 @@ namespace TrainingSystem.Controllers
 
                     return View(trainingCourse);
                 }
+
                 if (trainingCourse.EndTime <= trainingCourse.StartTime)
                 {
                     ModelState.AddModelError(
@@ -105,7 +110,34 @@ namespace TrainingSystem.Controllers
                     return View(trainingCourse);
                 }
 
-                //計算時間沒做儲存
+                // 驗證 Google Maps iframe 嵌入網址
+                if (!string.IsNullOrWhiteSpace(mapDto.MapEmbedCode))
+                {
+                    var match = Regex.Match(
+                        mapDto.MapEmbedCode,
+                        "src\\s*=\\s*['\"](?<url>[^'\"]+)['\"]",
+                        RegexOptions.IgnoreCase);
+
+                    if (!match.Success ||
+                        !Uri.TryCreate(
+                            match.Groups["url"].Value,
+                            UriKind.Absolute,
+                            out var mapUri) ||
+                        mapUri.Scheme != Uri.UriSchemeHttps ||
+                        mapUri.Host != "www.google.com" ||
+                        mapUri.AbsolutePath != "/maps/embed")
+                    {
+                        ModelState.AddModelError(
+                            "mapDto.MapEmbedCode",
+                            "請提供有效的 Google Maps 嵌入程式碼。");
+
+                        return View(trainingCourse);
+                    }
+
+                    trainingCourse.MapEmbedUrl = mapUri.AbsoluteUri;
+                }
+
+                // 計算課程時數（保留原本程式）
                 decimal hours = CalculateCourseHours(
                     trainingCourse.StartTime,
                     trainingCourse.EndTime
@@ -117,8 +149,10 @@ namespace TrainingSystem.Controllers
 
                 return RedirectToAction(nameof(Index));
             }
+
             return View(trainingCourse);
         }
+
 
         // GET: TrainingCourses/Details/5=====================詳細資料
         public async Task<IActionResult> Details(int? id)
@@ -167,8 +201,9 @@ namespace TrainingSystem.Controllers
  [ValidateAntiForgeryToken]
  public async Task<IActionResult> Edit(
      int id,
-     TrainingCourse trainingCourse)
- {
+     TrainingCourse trainingCourse,
+    TrainingCourseMapDto mapDto)
+        {
      if (id != trainingCourse.CourseId)
      {
          return NotFound();
@@ -182,6 +217,8 @@ namespace TrainingSystem.Controllers
      {
          return NotFound();
      }
+     // 預設保留資料庫原本的地圖
+     trainingCourse.MapEmbedUrl = existingCourse.MapEmbedUrl;
 
      // 2. 已結束課程不允許修改
      if (HasCourseEnded(existingCourse))
@@ -214,8 +251,39 @@ namespace TrainingSystem.Controllers
          return View(trainingCourse);
      }
 
-     // 4. 判斷是否從啟用改成停用
-     bool isDeactivating =
+            // 驗證 Google Maps iframe 嵌入網址
+            if (!string.IsNullOrWhiteSpace(mapDto.MapEmbedCode))
+            {
+                var match = Regex.Match(
+                    mapDto.MapEmbedCode,
+                    "src\\s*=\\s*['\"](?<url>[^'\"]+)['\"]",
+                    RegexOptions.IgnoreCase);
+
+                if (!match.Success ||
+                    !Uri.TryCreate(
+                        match.Groups["url"].Value,
+                        UriKind.Absolute,
+                        out var mapUri) ||
+                    mapUri.Scheme != Uri.UriSchemeHttps ||
+                    mapUri.Host != "www.google.com" ||
+                    mapUri.AbsolutePath != "/maps/embed")
+                {
+                    ModelState.AddModelError(
+                        "mapDto.MapEmbedCode",
+                        "請提供有效的 Google Maps 嵌入程式碼。");
+
+                    // 保留原本地圖，避免驗證失敗後預覽消失
+                    trainingCourse.MapEmbedUrl = existingCourse.MapEmbedUrl;
+
+                    return View(trainingCourse);
+                }
+
+                trainingCourse.MapEmbedUrl = mapUri.AbsoluteUri;
+            }
+
+
+            // 4. 判斷是否從啟用改成停用
+            bool isDeactivating =
          existingCourse.IsActive && !trainingCourse.IsActive;
 
      int deletedRegistrations = 0;
@@ -277,7 +345,20 @@ namespace TrainingSystem.Controllers
          existingCourse.Capacity = trainingCourse.Capacity;
          existingCourse.IsActive = trainingCourse.IsActive;
 
-         // 10. 儲存
+     // 更新 Google Maps 地圖網址
+        if (mapDto.RemoveMap)
+     {
+     // 管理者勾選移除地圖
+        existingCourse.MapEmbedUrl = null;
+     }
+        else if (!string.IsNullOrWhiteSpace(trainingCourse.MapEmbedUrl))
+     {
+     // 有輸入新地圖，更新地圖網址
+        existingCourse.MapEmbedUrl = trainingCourse.MapEmbedUrl;
+     }
+     // 沒有輸入新地圖，也沒有勾選移除，保留原本地圖
+
+            // 10. 儲存
          await _context.SaveChangesAsync();
 
          // 11. 完成交易
@@ -321,7 +402,7 @@ namespace TrainingSystem.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-        //
+        
 
         // 刪除課程
         [HttpPost]

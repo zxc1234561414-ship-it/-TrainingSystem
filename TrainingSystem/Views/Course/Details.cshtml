@@ -42,6 +42,22 @@
             @Model.Location
         </p>
 
+        @if (!string.IsNullOrWhiteSpace(Model.MapEmbedUrl))
+        {
+            <div class="mt-4 mb-4">
+                <h4>課程地圖</h4>
+
+                <div class="ratio ratio-16x9">
+                    <iframe src="@Model.MapEmbedUrl"
+                            style="border:0;"
+                            allowfullscreen
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+            </div>
+        }
+
         <hr />
 
        <a asp-action="List"
