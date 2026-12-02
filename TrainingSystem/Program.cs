@@ -42,6 +42,13 @@ builder.Services.AddDbContext<TrainingSystemContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("TrainingSystem")));
 
+// SSO 資料庫（讀取組織部門）
+builder.Services.AddDbContext<SsoDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("SSO")));
+// SSO 部門服務
+builder.Services.AddScoped<SsoDepartmentService>();
+
 // ======================================================
 // CORS
 // ======================================================
@@ -1061,5 +1068,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}"
 )
 .WithStaticAssets();
+
+
 
 app.Run();

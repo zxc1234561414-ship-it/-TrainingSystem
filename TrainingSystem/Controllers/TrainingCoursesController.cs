@@ -1,12 +1,14 @@
 ﻿using Microsoft.AspNetCore.Authorization;//要有這個權限控制
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using TrainingSystem.Models;
 //目前這裡給管理者做使用
 using System.Security.Claims;//目前登入者
-using TrainingSystem.Services;//使用關鍵字搜尋
-using TrainingSystem.Models.DTOs;//接收地圖 DTO
 using System.Text.RegularExpressions;//解析 iframe 的 src 網址
+using TrainingSystem.Models;
+using TrainingSystem.Models.DTOs;//接收地圖 DTO
+using TrainingSystem.Services;//使用關鍵字搜尋
+using TrainingSystem.Services.SSO;
+using TrainingSystem.ViewModels;
 
 namespace TrainingSystem.Controllers
 {
@@ -16,15 +18,18 @@ namespace TrainingSystem.Controllers
         private readonly TrainingSystemContext _context;
         private readonly SearchService _searchService;
         private readonly PaginationService _paginationService;
+        private readonly SsoDepartmentService _departmentService;
         //建構值
         public TrainingCoursesController(
      TrainingSystemContext context,
      SearchService searchService,
-     PaginationService paginationService)
+     PaginationService paginationService,
+    SsoDepartmentService departmentService)
         {
             _context = context;
             _searchService = searchService;
             _paginationService = paginationService;
+            _departmentService = departmentService;
         }
         // 計算課程時數
         private decimal CalculateCourseHours(TimeOnly startTime, TimeOnly endTime)
@@ -77,37 +82,66 @@ namespace TrainingSystem.Controllers
             return View(result);
         }
         // GET: TrainingCourses/Create=================新增畫面
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            return View();
+            var viewModel = new TrainingCourseCreateViewModel
+            {
+                Departments = await _departmentService.GetAllDepartmentsAsync(),
+                TrainingCourse = new TrainingCourse
+                {
+                    CourseDate = DateOnly.FromDateTime(DateTime.Today)
+                }
+            };
+
+            return View(viewModel);
         }
         // POST: TrainingCourses/Create===============儲存
 
+
+        // POST: TrainingCourses/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            TrainingCourse trainingCourse,
+            TrainingCourseCreateViewModel viewModel,
             TrainingCourseMapDto mapDto)
         {
+            // 重新取得部門清單，避免驗證失敗時畫面沒有部門資料
+            viewModel.Departments = await _departmentService
+                .GetAllDepartmentsAsync();
+
+            var trainingCourse = viewModel.TrainingCourse;
+            // 驗證選擇的 SSO 部門是否存在
+            var validDepartmentIds = viewModel.Departments
+                .Select(d => d.Id)
+                .ToHashSet();
+
+            if (viewModel.SelectedDepartmentIds.Any(
+                id => !validDepartmentIds.Contains(id)))
+            {
+                ModelState.AddModelError(
+                    "SelectedDepartmentIds",
+                    "選擇的部門資料無效，請重新選擇。");
+            }
+
             if (ModelState.IsValid)
             {
                 // 不允許建立今天以前的課程
                 if (trainingCourse.CourseDate < DateOnly.FromDateTime(DateTime.Today))
                 {
                     ModelState.AddModelError(
-                        "CourseDate",
+                        "TrainingCourse.CourseDate",
                         "課程日期不可早於今天。");
 
-                    return View(trainingCourse);
+                    return View(viewModel);
                 }
 
                 if (trainingCourse.EndTime <= trainingCourse.StartTime)
                 {
                     ModelState.AddModelError(
-                        "EndTime",
+                        "TrainingCourse.EndTime",
                         "結束時間必須晚於開始時間。");
 
-                    return View(trainingCourse);
+                    return View(viewModel);
                 }
 
                 // 驗證 Google Maps iframe 嵌入網址
@@ -131,27 +165,47 @@ namespace TrainingSystem.Controllers
                             "mapDto.MapEmbedCode",
                             "請提供有效的 Google Maps 嵌入程式碼。");
 
-                        return View(trainingCourse);
+                        return View(viewModel);
                     }
 
                     trainingCourse.MapEmbedUrl = mapUri.AbsoluteUri;
                 }
 
-                // 計算課程時數（保留原本程式）
+                // 計算課程時數
                 decimal hours = CalculateCourseHours(
                     trainingCourse.StartTime,
                     trainingCourse.EndTime
                 );
 
+                // 儲存課程
                 _context.Add(trainingCourse);
 
                 await _context.SaveChangesAsync();
 
+                // 儲存選擇的開放部門
+                if (viewModel.SelectedDepartmentIds.Any())
+                {
+                    var selectedDepartments = viewModel.SelectedDepartmentIds
+                        .Distinct()
+                        .Select(departmentId => new TrainingCourseDepartment
+                        {
+                            CourseId = trainingCourse.CourseId,
+                            SsoDepartmentId = departmentId
+                        })
+                        .ToList();
+
+                    _context.TrainingCourseDepartments.AddRange(
+                        selectedDepartments);
+
+                    await _context.SaveChangesAsync();
+                }
+
                 return RedirectToAction(nameof(Index));
             }
 
-            return View(trainingCourse);
+            return View(viewModel);
         }
+
 
 
         // GET: TrainingCourses/Details/5=====================詳細資料

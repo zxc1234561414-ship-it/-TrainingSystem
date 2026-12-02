@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using TrainingSystem.Models;
 using TrainingSystem.Models.DTOs;
 using System.Security.Claims;//目前登入者
-using QRCoder;//QR碼套件要先安裝
+using TrainingSystem.Services.SSO;
 
 
 
@@ -15,10 +15,14 @@ namespace TrainingSystem.Controllers
     public class CourseController : Controller
     {//課程列表
         private readonly TrainingSystemContext _context;
+        private readonly SsoDepartmentService _departmentService;
 
-        public CourseController(TrainingSystemContext context)
+        public CourseController(
+            TrainingSystemContext context,
+            SsoDepartmentService departmentService)
         {
             _context = context;
+            _departmentService = departmentService;
         }
 
         // 一般員工查看課程列表
@@ -56,10 +60,40 @@ namespace TrainingSystem.Controllers
             }
 
             int employeeId = int.Parse(employeeIdClaim);
+            // 取得目前登入員工的部門名稱
+            var employeeDepartmentName = await _context.Employees
+                .Where(e => e.EmployeeId == employeeId)
+                .Select(e => e.Department != null
+                    ? e.Department.DepartmentName
+                    : null)
+                .FirstOrDefaultAsync();
+            // 依照部門名稱取得 SSO 部門 ID
+            int? ssoDepartmentId = null;
 
+            if (!string.IsNullOrWhiteSpace(employeeDepartmentName))
+            {
+                var ssoDepartment = (await _departmentService.GetAllDepartmentsAsync())
+                    .FirstOrDefault(d =>
+                        d.Name.Trim() == employeeDepartmentName.Trim());
+
+                ssoDepartmentId = ssoDepartment?.Id;
+            }
             var courses = await _context.TrainingCourses
                 .Where(c => c.IsActive)
-                .OrderByDescending(c => c.CourseDate)//排序新的在前
+                .Where(c =>
+                    // 沒有指定開放部門：全公司可以觀看
+                    !_context.TrainingCourseDepartments
+                        .Any(d => d.CourseId == c.CourseId)
+
+                    ||
+
+                    // 有指定部門：必須符合登入者的 SSO 部門 ID
+                    (ssoDepartmentId.HasValue &&
+                     _context.TrainingCourseDepartments.Any(d =>
+                         d.CourseId == c.CourseId &&
+                         d.SsoDepartmentId == ssoDepartmentId.Value))
+                )
+                            .OrderByDescending(c => c.CourseDate)//排序新的在前
                 .ThenByDescending(c => c.StartTime)//跟著前面的設定
                 .Select(c => new TrainingCourseListDto
                 {
@@ -81,9 +115,11 @@ namespace TrainingSystem.Controllers
             return View(courses);
         }
         // 一般員工查看課程列表詳細
+
         public async Task<IActionResult> Details(int? id)
         {
-            var employeeIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var employeeIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
 
             if (employeeIdClaim == null)
             {
@@ -91,13 +127,51 @@ namespace TrainingSystem.Controllers
             }
 
             int employeeId = int.Parse(employeeIdClaim);
+
             if (id == null)
             {
                 return NotFound();
             }
 
+            // 取得目前登入員工的部門名稱
+            var employeeDepartmentName = await _context.Employees
+                .Where(e => e.EmployeeId == employeeId)
+                .Select(e => e.Department != null
+                    ? e.Department.DepartmentName
+                    : null)
+                .FirstOrDefaultAsync();
+
+            // 依照部門名稱取得 SSO 部門 ID
+            int? ssoDepartmentId = null;
+
+            if (!string.IsNullOrWhiteSpace(employeeDepartmentName))
+            {
+                var ssoDepartment =
+                    (await _departmentService.GetAllDepartmentsAsync())
+                    .FirstOrDefault(d =>
+                        d.Name.Trim() == employeeDepartmentName.Trim());
+
+                ssoDepartmentId = ssoDepartment?.Id;
+            }
+
+            // 查詢課程並檢查部門權限
             var course = await _context.TrainingCourses
-                .Where(c => c.CourseId == id && c.IsActive)
+                .Where(c =>
+                    c.CourseId == id &&
+                    c.IsActive &&
+                    (
+                        // 沒有指定部門：全公司可以觀看
+                        !_context.TrainingCourseDepartments
+                            .Any(d => d.CourseId == c.CourseId)
+
+                        ||
+
+                        // 有指定部門：必須符合登入者的 SSO 部門 ID
+                        (ssoDepartmentId.HasValue &&
+                         _context.TrainingCourseDepartments.Any(d =>
+                             d.CourseId == c.CourseId &&
+                             d.SsoDepartmentId == ssoDepartmentId.Value))
+                    ))
                 .Select(c => new TrainingCourseDetailsDto
                 {
                     CourseId = c.CourseId,
@@ -110,7 +184,7 @@ namespace TrainingSystem.Controllers
                     MapEmbedUrl = c.MapEmbedUrl,
                     CourseHours = (decimal)(c.EndTime - c.StartTime).TotalHours,
                     IsRegistered = c.TrainingRegistrations
-                   .Any(r => r.EmployeeId == employeeId)
+                        .Any(r => r.EmployeeId == employeeId)
                 })
                 .FirstOrDefaultAsync();
 
@@ -121,6 +195,7 @@ namespace TrainingSystem.Controllers
 
             return View(course);
         }
+
 
     }
 }

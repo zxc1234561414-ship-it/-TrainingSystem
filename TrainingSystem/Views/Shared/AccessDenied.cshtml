@@ -1,0 +1,24 @@
+﻿@{
+    ViewData["Title"] = "沒有權限";
+}
+
+<div class="container text-center py-5">
+    <div class="mb-4">
+        <h1 class="display-1 text-danger">403</h1>
+        <h2>沒有報名權限</h2>
+    </div>
+
+    <p class="text-secondary">
+        很抱歉，這堂課程尚未開放給您所屬的部門。
+    </p>
+
+    <p class="text-secondary">
+        如有疑問，請聯絡人資或系統管理員。
+    </p>
+
+    <a asp-controller="Course"
+       asp-action="List"
+       class="btn btn-primary mt-3">
+        返回課程列表
+    </a>
+</div>

@@ -39,7 +39,8 @@
 
         <input asp-for="CourseDate"
                type="date"
-               class="form-control" />
+               class="form-control"
+               min="@DateTime.Today.ToString("yyyy-MM-dd")" />
     </div>
 
     <div class="mb-3">

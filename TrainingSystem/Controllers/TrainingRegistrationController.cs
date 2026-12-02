@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TrainingSystem.Models;
 using TrainingSystem.Models.DTOs;
+using TrainingSystem.Services.SSO;
 
 namespace TrainingSystem.Controllers
 {
@@ -11,16 +12,31 @@ namespace TrainingSystem.Controllers
     public class TrainingRegistrationController : Controller
     {
         private readonly TrainingSystemContext _context;
+        private readonly SsoDepartmentService _departmentService;
 
         public TrainingRegistrationController(
-            TrainingSystemContext context)
+     TrainingSystemContext context,
+     SsoDepartmentService departmentService)
         {
             _context = context;
+            _departmentService = departmentService;
         }
 
         // GET: TrainingRegistration/Create?courseId=5       報名畫面
         public async Task<IActionResult> Create(int courseId)
         {
+            var employeeIdClaim = User.FindFirstValue(
+    ClaimTypes.NameIdentifier);
+
+            if (employeeIdClaim == null)
+            {
+                return Unauthorized();
+            }
+
+            int employeeId = int.Parse(employeeIdClaim);
+            // 取得員工的 SSO 部門 ID
+            int? ssoDepartmentId =
+                await GetEmployeeSsoDepartmentIdAsync(employeeId);
             var course = await _context.TrainingCourses
                 .FirstOrDefaultAsync(c =>
                     c.CourseId == courseId &&
@@ -29,6 +45,16 @@ namespace TrainingSystem.Controllers
             if (course == null)
             {
                 return NotFound();
+            }
+            // 檢查員工是否有權限報名
+            var hasPermission =
+                await HasCourseDepartmentPermissionAsync(
+                    courseId,
+                    ssoDepartmentId);
+
+            if (!hasPermission)
+            {
+                return Forbid();
             }
 
             var dto = new TrainingRegistrationCreateDto
@@ -57,6 +83,10 @@ namespace TrainingSystem.Controllers
 
             int employeeId = int.Parse(employeeIdClaim);
 
+            // 取得員工的 SSO 部門 ID
+            int? ssoDepartmentId =
+                await GetEmployeeSsoDepartmentIdAsync(employeeId);
+
             // 確認課程存在
             var course = await _context.TrainingCourses
                 .FirstOrDefaultAsync(c =>
@@ -66,6 +96,16 @@ namespace TrainingSystem.Controllers
             if (course == null)
             {
                 return NotFound();
+            }
+            // 檢查員工是否有權限報名
+            var hasPermission =
+                await HasCourseDepartmentPermissionAsync(
+                    dto.CourseId,
+                    ssoDepartmentId);
+
+            if (!hasPermission)
+            {
+                return Forbid();
             }
 
             // 確認是否已經報名
@@ -203,5 +243,58 @@ namespace TrainingSystem.Controllers
 
             return RedirectToAction(nameof(MyRegistrations));
         }
+        // 共用方法：取得員工對應的 SSO 部門 ID
+        private async Task<int?> GetEmployeeSsoDepartmentIdAsync(
+            int employeeId)
+        {
+            // 取得員工的部門名稱
+            var employeeDepartmentName = await _context.Employees
+                .Where(e => e.EmployeeId == employeeId)
+                .Select(e => e.Department != null
+                    ? e.Department.DepartmentName
+                    : null)
+                .FirstOrDefaultAsync();
+
+            if (string.IsNullOrWhiteSpace(employeeDepartmentName))
+            {
+                return null;
+            }
+
+            // 依照部門名稱取得 SSO 部門 ID
+            var ssoDepartment =
+                (await _departmentService.GetAllDepartmentsAsync())
+                .FirstOrDefault(d =>
+                    d.Name.Trim() == employeeDepartmentName.Trim());
+
+            return ssoDepartment?.Id;
+        }
+
+        // 共用方法：檢查員工是否有權限報名課程
+        private async Task<bool> HasCourseDepartmentPermissionAsync(
+            int courseId,
+            int? ssoDepartmentId)
+        {
+            // 沒有指定開放部門，代表全公司都能報名
+            var hasDepartmentRestriction =
+                await _context.TrainingCourseDepartments
+                    .AnyAsync(d => d.CourseId == courseId);
+
+            if (!hasDepartmentRestriction)
+            {
+                return true;
+            }
+
+            // 有指定部門，檢查員工的 SSO 部門 ID
+            if (!ssoDepartmentId.HasValue)
+            {
+                return false;
+            }
+
+            return await _context.TrainingCourseDepartments
+                .AnyAsync(d =>
+                    d.CourseId == courseId &&
+                    d.SsoDepartmentId == ssoDepartmentId.Value);
+        }
     }
+
 }

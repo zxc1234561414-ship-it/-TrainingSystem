@@ -23,6 +23,8 @@ public partial class TrainingSystemContext : DbContext
 
     public virtual DbSet<TrainingCourse> TrainingCourses { get; set; }
 
+    public virtual DbSet<TrainingCourseDepartment> TrainingCourseDepartments { get; set; }
+
     public virtual DbSet<TrainingRecord> TrainingRecords { get; set; }
 
     public virtual DbSet<TrainingRegistration> TrainingRegistrations { get; set; }
@@ -91,6 +93,22 @@ public partial class TrainingSystemContext : DbContext
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Location).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<TrainingCourseDepartment>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.ToTable("TrainingCourseDepartment");
+
+            entity.HasIndex(
+                e => new { e.CourseId, e.SsoDepartmentId },
+                "UQ_TrainingCourseDepartment");
+
+            entity.HasOne<TrainingCourse>()
+                .WithMany()
+                .HasForeignKey(e => e.CourseId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
         });
 
         modelBuilder.Entity<TrainingRecord>(entity =>

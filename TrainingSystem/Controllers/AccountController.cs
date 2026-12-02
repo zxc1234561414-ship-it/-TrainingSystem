@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using TrainingSystem.Models;
 using TrainingSystem.Services.SSO;
+using Microsoft.AspNetCore.Authorization;
 
 namespace TrainingSystem.Controllers
 {
@@ -574,6 +575,14 @@ namespace TrainingSystem.Controllers
 
             // 清除 TrainingSystem Session
             HttpContext.Session.Clear();
+        }
+
+        // 權限不足的錯誤畫面
+        [AllowAnonymous]
+        [HttpGet]
+        public IActionResult AccessDenied()
+        {
+            return View();
         }
 
     }
