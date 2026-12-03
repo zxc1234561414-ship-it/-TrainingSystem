@@ -98,6 +98,7 @@ namespace TrainingSystem.Controllers
         // POST: TrainingCourses/Create===============儲存
 
 
+
         // POST: TrainingCourses/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -110,6 +111,7 @@ namespace TrainingSystem.Controllers
                 .GetAllDepartmentsAsync();
 
             var trainingCourse = viewModel.TrainingCourse;
+
             // 驗證選擇的 SSO 部門是否存在
             var validDepartmentIds = viewModel.Departments
                 .Select(d => d.Id)
@@ -177,34 +179,52 @@ namespace TrainingSystem.Controllers
                     trainingCourse.EndTime
                 );
 
-                // 儲存課程
-                _context.Add(trainingCourse);
+                // 開始資料庫交易
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
 
-                await _context.SaveChangesAsync();
-
-                // 儲存選擇的開放部門
-                if (viewModel.SelectedDepartmentIds.Any())
+                try
                 {
-                    var selectedDepartments = viewModel.SelectedDepartmentIds
-                        .Distinct()
-                        .Select(departmentId => new TrainingCourseDepartment
-                        {
-                            CourseId = trainingCourse.CourseId,
-                            SsoDepartmentId = departmentId
-                        })
-                        .ToList();
-
-                    _context.TrainingCourseDepartments.AddRange(
-                        selectedDepartments);
+                    // 1. 儲存課程
+                    _context.Add(trainingCourse);
 
                     await _context.SaveChangesAsync();
-                }
 
-                return RedirectToAction(nameof(Index));
+                    // 2. 儲存選擇的開放部門
+                    if (viewModel.SelectedDepartmentIds.Any())
+                    {
+                        var selectedDepartments = viewModel.SelectedDepartmentIds
+                            .Distinct()
+                            .Select(departmentId => new TrainingCourseDepartment
+                            {
+                                CourseId = trainingCourse.CourseId,
+                                SsoDepartmentId = departmentId
+                            })
+                            .ToList();
+
+                        _context.TrainingCourseDepartments.AddRange(
+                            selectedDepartments);
+
+                        await _context.SaveChangesAsync();
+                    }
+
+                    // 3. 全部成功，提交交易
+                    await transaction.CommitAsync();
+
+                    return RedirectToAction(nameof(Index));
+                }
+                catch
+                {
+                    // 4. 發生錯誤，取消交易
+                    await transaction.RollbackAsync();
+
+                    throw;
+                }
             }
 
             return View(viewModel);
         }
+
 
 
 
@@ -248,17 +268,44 @@ namespace TrainingSystem.Controllers
                 return BadRequest("課程已結束，無法修改。");
             }
 
-            return View(trainingCourse);
+            var viewModel = new TrainingCourseCreateViewModel
+            {
+                TrainingCourse = trainingCourse,
+
+                Departments = await _departmentService
+         .GetAllDepartmentsAsync(),
+
+                SelectedDepartmentIds = await _context.TrainingCourseDepartments
+         .Where(d => d.CourseId == trainingCourse.CourseId)
+         .Select(d => d.SsoDepartmentId)
+         .ToListAsync()
+            };
+
+            return View(viewModel);
         }
         // POST: TrainingCourses/Edit/5
- [HttpPost]
- [ValidateAntiForgeryToken]
- public async Task<IActionResult> Edit(
-     int id,
-     TrainingCourse trainingCourse,
-    TrainingCourseMapDto mapDto)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id,
+            TrainingCourseCreateViewModel viewModel,
+            TrainingCourseMapDto mapDto)
         {
-     if (id != trainingCourse.CourseId)
+            var trainingCourse = viewModel.TrainingCourse;
+            viewModel.Departments = await _departmentService
+    .GetAllDepartmentsAsync();
+            var validDepartmentIds = viewModel.Departments
+    .Select(d => d.Id)
+    .ToHashSet();
+
+            if (viewModel.SelectedDepartmentIds.Any(
+                id => !validDepartmentIds.Contains(id)))
+            {
+                ModelState.AddModelError(
+                    "SelectedDepartmentIds",
+                    "選擇的部門資料無效，請重新選擇。");
+            }
+            if (id != trainingCourse.CourseId)
      {
          return NotFound();
      }
@@ -283,27 +330,27 @@ namespace TrainingSystem.Controllers
      // 3. 驗證資料
      if (!ModelState.IsValid)
      {
-         return View(trainingCourse);
-     }
+                return View(viewModel);
+            }
 
             // 不允許將課程日期修改成今天以前
             if (trainingCourse.CourseDate < DateOnly.FromDateTime(DateTime.Today))
             {
                 ModelState.AddModelError(
-                    "CourseDate",
+                    "TrainingCourse.CourseDate",
                     "課程日期不可早於今天。");
 
-                return View(trainingCourse);
+                return View(viewModel);
             }
 
             if (trainingCourse.EndTime <= trainingCourse.StartTime)
      {
          ModelState.AddModelError(
-             "EndTime",
+             "TrainingCourse.EndTime",
              "結束時間必須晚於開始時間。");
 
-         return View(trainingCourse);
-     }
+                return View(viewModel);
+            }
 
             // 驗證 Google Maps iframe 嵌入網址
             if (!string.IsNullOrWhiteSpace(mapDto.MapEmbedCode))
@@ -329,7 +376,7 @@ namespace TrainingSystem.Controllers
                     // 保留原本地圖，避免驗證失敗後預覽消失
                     trainingCourse.MapEmbedUrl = existingCourse.MapEmbedUrl;
 
-                    return View(trainingCourse);
+                    return View(viewModel);
                 }
 
                 trainingCourse.MapEmbedUrl = mapUri.AbsoluteUri;
@@ -351,11 +398,11 @@ namespace TrainingSystem.Controllers
          if (DateTime.Now >= startDateTime)
          {
              ModelState.AddModelError(
-                 "IsActive",
+                 "TrainingCourse.IsActive",
                  "課程已開始，無法停用。");
 
-             return View(trainingCourse);
-         }
+                    return View(viewModel);
+                }
 
          // 6. 檢查是否已有簽到紀錄
          bool hasRecords = await _context.TrainingRecords
@@ -364,11 +411,11 @@ namespace TrainingSystem.Controllers
          if (hasRecords)
          {
              ModelState.AddModelError(
-                 "IsActive",
+                 "TrainingCourse.IsActive",
                  "此課程已有簽到紀錄，無法停用。");
 
-             return View(trainingCourse);
-         }
+                    return View(viewModel);
+                }
      }
 
      // 7. 開始資料庫交易
@@ -410,10 +457,34 @@ namespace TrainingSystem.Controllers
      // 有輸入新地圖，更新地圖網址
         existingCourse.MapEmbedUrl = trainingCourse.MapEmbedUrl;
      }
-     // 沒有輸入新地圖，也沒有勾選移除，保留原本地圖
+                // 沒有輸入新地圖，也沒有勾選移除，保留原本地圖
 
-            // 10. 儲存
-         await _context.SaveChangesAsync();
+                // 更新課程開放部門設定
+
+                // 1. 刪除原本的部門設定
+                var oldDepartmentSettings = await _context.TrainingCourseDepartments
+                    .Where(d => d.CourseId == id)
+                    .ToListAsync();
+
+                _context.TrainingCourseDepartments.RemoveRange(oldDepartmentSettings);
+
+                // 2. 建立新的部門設定
+                var selectedDepartments = viewModel.SelectedDepartmentIds
+                    .Distinct()
+                    .Select(departmentId => new TrainingCourseDepartment
+                    {
+                        CourseId = id,
+                        SsoDepartmentId = departmentId
+                    })
+                    .ToList();
+
+                // 3. 如果有選擇部門，就新增設定
+                if (selectedDepartments.Any())
+                {
+                    _context.TrainingCourseDepartments.AddRange(selectedDepartments);
+                }
+                // 10. 儲存
+                await _context.SaveChangesAsync();
 
          // 11. 完成交易
          await transaction.CommitAsync();
@@ -499,6 +570,15 @@ namespace TrainingSystem.Controllers
             // 3. 執行刪除
             try
             {
+                // 先找出這堂課的指定部門
+                var courseDepartments = await _context.TrainingCourseDepartments
+                    .Where(d => d.CourseId == id)
+                    .ToListAsync();
+
+                // 刪除指定部門關聯資料
+                _context.TrainingCourseDepartments.RemoveRange(courseDepartments);
+
+                // 刪除課程本身
                 _context.TrainingCourses.Remove(trainingCourse);
 
                 await _context.SaveChangesAsync();
@@ -510,7 +590,6 @@ namespace TrainingSystem.Controllers
                 // 避免資料庫外鍵限制直接顯示例外畫面
                 TempData["Error"] =
                     "課程刪除失敗，因為仍有其他相關資料使用此課程。";
-
             }
 
             return RedirectToAction(nameof(Index));
@@ -555,10 +634,6 @@ namespace TrainingSystem.Controllers
 
             return View(registrations);
         }
-      
-       
-
-       
-       
+     
     }
 }
