@@ -34,15 +34,20 @@
     <!-- 季度 -->
     <div class="col-auto">
         <select name="quarter" class="form-select">
+
+            <option value="0" selected="@(selectedQuarter == 0)">
+                全年
+            </option>
+
             @for (int q = 1; q <= 4; q++)
             {
                 <option value="@q" selected="@(q == selectedQuarter)">
                     第 @q 季
                 </option>
             }
+
         </select>
     </div>
-
     <div class="col-auto">
         <button type="submit" class="btn btn-primary">
             搜尋

@@ -132,8 +132,10 @@ namespace TrainingSystem.Controllers
             query = _searchService.SearchTrainingHours(
                 query,
                 searchString);
-
-            query = query.OrderBy(e => e.EmployeeNo);
+            //依部門做排序
+            query = query
+           .OrderBy(e => e.DepartmentName)
+           .ThenBy(e => e.EmployeeNo);
 
             // 5. 分頁
             var result = await _paginationService.PaginateAsync(
@@ -218,6 +220,15 @@ namespace TrainingSystem.Controllers
             int year,
             int quarter)
         {
+            // 全年
+            if (quarter == 0)
+            {
+                return (
+                    new DateOnly(year, 1, 1),
+                    new DateOnly(year + 1, 1, 1)
+                );
+            }
+            // 季度
             if (quarter < 1 || quarter > 4)
             {
                 throw new ArgumentOutOfRangeException(
@@ -252,7 +263,7 @@ namespace TrainingSystem.Controllers
 
             // 3. 查詢所有員工
             var employees = await _context.Employees
-                 .Where(e => e.IsActive)
+                  .Where(e => e.IsActive && e.EmployeeNo != "ADMIN001")
                 .Include(e => e.Department)
                 .OrderBy(e => e.EmployeeNo)
                 .ToListAsync();
@@ -269,8 +280,12 @@ namespace TrainingSystem.Controllers
 
             csv.Append('\uFEFF');
 
+            string periodName = selectedQuarter == 0
+                 ? "全年"
+                 : $"第{selectedQuarter}季";
+
             csv.AppendLine(
-                $"員工編號,員工姓名,部門,{selectedYear}年第{selectedQuarter}季教育訓練總時數");
+     $"員工編號,員工姓名,部門,{selectedYear}年{periodName}教育訓練總時數");
 
             // 6. 計算每位員工的季度總時數
             foreach (var employee in employees)
@@ -293,7 +308,7 @@ namespace TrainingSystem.Controllers
             return File(
                 bytes,
                 "text/csv",
-                $"教育訓練時數_{selectedYear}_Q{selectedQuarter}.csv");
+               $"教育訓練時數_{selectedYear}_{(selectedQuarter == 0 ? "全年" : $"Q{selectedQuarter}")}.csv");
         }
 
     }

@@ -279,7 +279,7 @@ authentication.AddCookie(options =>
 
             int targetAccountLevelId;
 
-            if (roleNames.Contains("系統管理員"))
+            if (roleNames.Any(r => r.Contains("系統管理員")))
             {
                 targetAccountLevelId = 3;
             }
