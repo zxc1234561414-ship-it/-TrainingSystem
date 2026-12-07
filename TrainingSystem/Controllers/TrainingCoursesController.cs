@@ -96,10 +96,6 @@ namespace TrainingSystem.Controllers
             return View(viewModel);
         }
         // POST: TrainingCourses/Create===============儲存
-
-
-
-        // POST: TrainingCourses/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
@@ -444,6 +440,7 @@ namespace TrainingSystem.Controllers
          existingCourse.EndTime = trainingCourse.EndTime;
          existingCourse.Location = trainingCourse.Location;
          existingCourse.Capacity = trainingCourse.Capacity;
+         existingCourse.FeedbackFormUrl = trainingCourse.FeedbackFormUrl;
          existingCourse.IsActive = trainingCourse.IsActive;
 
      // 更新 Google Maps 地圖網址

@@ -22,6 +22,9 @@ public partial class TrainingCourse
     // Google Maps 嵌入網址（選填）
     public string? MapEmbedUrl { get; set; }
 
+    // Google 表單回覆後台網址
+    public string? FeedbackFormUrl { get; set; }
+
     public int? Capacity { get; set; }
 
     public bool IsActive { get; set; }

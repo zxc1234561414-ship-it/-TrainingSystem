@@ -129,6 +129,26 @@
         </div>
     </div>
 
+    <!-- Google 表單回覆網址 -->
+    <div class="mb-3">
+        <label asp-for="TrainingCourse.FeedbackFormUrl"
+               class="form-label">
+            Google 表單回覆後台網址（選填）
+        </label>
+
+        <input asp-for="TrainingCourse.FeedbackFormUrl"
+               class="form-control"
+               type="url"
+               placeholder="請貼上 Google 表單回覆後台網址" />
+
+        <small class="text-muted">
+            留白代表不設定課程回饋表單。
+        </small>
+
+        <span asp-validation-for="TrainingCourse.FeedbackFormUrl"
+              class="text-danger"></span>
+    </div>
+
     <div class="mb-3">
         <label asp-for="TrainingCourse.Capacity" class="form-label">
             最大人數
