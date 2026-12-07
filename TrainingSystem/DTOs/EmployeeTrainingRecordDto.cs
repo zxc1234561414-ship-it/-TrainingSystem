@@ -5,6 +5,8 @@
     {
         public int CourseId { get; set; }
 
+        public bool IsElective { get; set; }
+
         public string CourseName { get; set; } = string.Empty;
 
         public DateOnly CourseDate { get; set; }

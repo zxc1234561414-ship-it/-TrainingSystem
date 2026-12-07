@@ -86,6 +86,7 @@ else
         <thead class="table-light">
             <tr>
                 <th>課程名稱</th>
+                <th>課程類型</th>
                 <th>課程日期</th>
                 <th>上課時間</th>
                 <th>地點</th>
@@ -100,6 +101,16 @@ else
             {
                 <tr>
                     <td>@record.CourseName</td>
+                    <td>
+                        @if (record.IsElective)
+                        {
+                            <span class="badge bg-info">選修</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">必修</span>
+                        }
+                    </td>
 
                     <td>
                         @record.CourseDate.ToString("yyyy/MM/dd")

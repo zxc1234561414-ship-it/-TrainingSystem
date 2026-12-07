@@ -90,7 +90,9 @@ else
                     <th>員工編號</th>
                     <th>員工姓名</th>
                     <th>部門</th>
-                    <th>累積訓練時數</th>
+                    <th>必修時數</th>
+                    <th>選修時數</th>
+                    <th>總認列時數</th>
                     <th>操作</th>
                 </tr>
             </thead>
@@ -105,6 +107,23 @@ else
 
                         <td>@employee.DepartmentName</td>
 
+                        <!-- 必修時數 -->
+                        <td>
+                            <span class="text-success fw-bold">
+                                @employee.RequiredHours.ToString("0.##")
+                            </span>
+                            小時
+                        </td>
+
+                        <!-- 選修時數 -->
+                        <td>
+                            <span class="text-info fw-bold">
+                                @employee.ElectiveHours.ToString("0.##")
+                            </span>
+                            小時
+                        </td>
+
+                        <!-- 總認列時數 -->
                         <td>
                             <strong>
                                 @employee.TotalHours.ToString("0.##")

@@ -14,5 +14,9 @@
         public decimal TotalHours { get; set; }
 
         public int Year { get; set; }
+        //必修時數
+        public decimal RequiredHours { get; set; }
+        //選修時數
+        public decimal ElectiveHours { get; set; }
     }
 }

@@ -71,6 +71,7 @@ namespace TrainingSystem.Controllers
                 .OrderByDescending(r => r.CheckInTime)
                 .ToListAsync();
 
+
             // 6. 傳遞資料給 View
             ViewBag.Employee = employee;
             ViewBag.Year = selectedYear;
@@ -79,6 +80,28 @@ namespace TrainingSystem.Controllers
             // 7. 計算目前季度的總認列時數
             ViewBag.TotalHours = records
                 .Sum(r => r.RecognizedHours);
+            // 8. 取得本次紀錄中屬於選修的課程 ID
+            var courseIds = records
+                .Select(r => r.CourseId)
+                .Distinct()
+                .ToList();
+
+            var electiveCourseIds = await _context.TrainingCourseDepartments
+                .Where(d => courseIds.Contains(d.CourseId))
+                .Select(d => d.CourseId)
+                .Distinct()
+                .ToListAsync();
+
+            // 9. 分別計算必修與選修時數
+            ViewBag.ElectiveHours = records
+                .Where(r => electiveCourseIds.Contains(r.CourseId))
+                .Sum(r => r.RecognizedHours);
+
+            ViewBag.RequiredHours = records
+                .Where(r => !electiveCourseIds.Contains(r.CourseId))
+                .Sum(r => r.RecognizedHours);
+            // 傳遞選修課程 ID 給 View，供課程明細判斷類型
+            ViewBag.ElectiveCourseIds = electiveCourseIds;
 
             return View(records);
         }
@@ -120,12 +143,33 @@ namespace TrainingSystem.Controllers
                     : e.Department.DepartmentName,
                     Year = selectedYear,
 
+                    // 必修時數：沒有指定開放部門的課程
+                    RequiredHours = _context.TrainingRecords
+    .Where(r =>
+        r.EmployeeId == e.EmployeeId &&
+        r.Course.CourseDate >= startDate &&
+        r.Course.CourseDate < endDate &&
+        !_context.TrainingCourseDepartments
+            .Any(d => d.CourseId == r.CourseId))
+    .Sum(r => r.RecognizedHours),
+
+                    // 選修時數：有指定開放部門的課程
+                    ElectiveHours = _context.TrainingRecords
+    .Where(r =>
+        r.EmployeeId == e.EmployeeId &&
+        r.Course.CourseDate >= startDate &&
+        r.Course.CourseDate < endDate &&
+        _context.TrainingCourseDepartments
+            .Any(d => d.CourseId == r.CourseId))
+    .Sum(r => r.RecognizedHours),
+
+                    // 總認列時數
                     TotalHours = _context.TrainingRecords
-                        .Where(r =>
-                            r.EmployeeId == e.EmployeeId &&
-                            r.Course.CourseDate >= startDate &&
-                            r.Course.CourseDate < endDate)
-                        .Sum(r => r.RecognizedHours)
+    .Where(r =>
+        r.EmployeeId == e.EmployeeId &&
+        r.Course.CourseDate >= startDate &&
+        r.Course.CourseDate < endDate)
+    .Sum(r => r.RecognizedHours)
                 });
 
             // 4. 保留原本員工搜尋功能
@@ -186,17 +230,22 @@ namespace TrainingSystem.Controllers
                     r.Course.CourseDate < endDate)
                 .OrderByDescending(r => r.Course.CourseDate)
                 .ThenBy(r => r.Course.StartTime)
-                .Select(r => new EmployeeTrainingRecordDto
-                {
-                    CourseId = r.CourseId,
-                    CourseName = r.Course.CourseName,
-                    CourseDate = r.Course.CourseDate,
-                    StartTime = r.Course.StartTime,
-                    EndTime = r.Course.EndTime,
-                    Location = r.Course.Location,
-                    RecognizedHours = r.RecognizedHours,
-                    CheckInTime = r.CheckInTime
-                })
+               .Select(r => new EmployeeTrainingRecordDto
+               {
+                   CourseId = r.CourseId,
+
+                   // 有部門關聯 = 選修，沒有 = 必修
+                   IsElective = _context.TrainingCourseDepartments
+                  .Any(d => d.CourseId == r.CourseId),
+
+                   CourseName = r.Course.CourseName,
+                   CourseDate = r.Course.CourseDate,
+                   StartTime = r.Course.StartTime,
+                   EndTime = r.Course.EndTime,
+                   Location = r.Course.Location,
+                   RecognizedHours = r.RecognizedHours,
+                   CheckInTime = r.CheckInTime
+               })
                 .ToListAsync();
 
             // 5. 傳遞資料給 View
@@ -274,6 +323,18 @@ namespace TrainingSystem.Controllers
                     r.Course.CourseDate >= startDate &&
                     r.Course.CourseDate < endDate)
                 .ToListAsync();
+            // 取得本次紀錄中的課程 ID
+            var courseIds = records
+                .Select(r => r.CourseId)
+                .Distinct()
+                .ToList();
+
+            // 找出選修課程 ID
+            var electiveCourseIds = await _context.TrainingCourseDepartments
+                .Where(d => courseIds.Contains(d.CourseId))
+                .Select(d => d.CourseId)
+                .Distinct()
+                .ToListAsync();
 
             // 5. 建立 CSV
             var csv = new System.Text.StringBuilder();
@@ -285,20 +346,37 @@ namespace TrainingSystem.Controllers
                  : $"第{selectedQuarter}季";
 
             csv.AppendLine(
-     $"員工編號,員工姓名,部門,{selectedYear}年{periodName}教育訓練總時數");
+      $"員工編號,員工姓名,部門,{selectedYear}年{periodName}必修時數,{selectedYear}年{periodName}選修時數,{selectedYear}年{periodName}總認列時數");
 
             // 6. 計算每位員工的季度總時數
             foreach (var employee in employees)
             {
-                var totalHours = records
+                // 取得該員工的訓練紀錄
+                var employeeRecords = records
                     .Where(r => r.EmployeeId == employee.EmployeeId)
+                    .ToList();
+
+                // 必修時數
+                var requiredHours = employeeRecords
+                    .Where(r => !electiveCourseIds.Contains(r.CourseId))
+                    .Sum(r => r.RecognizedHours);
+
+                // 選修時數
+                var electiveHours = employeeRecords
+                    .Where(r => electiveCourseIds.Contains(r.CourseId))
+                    .Sum(r => r.RecognizedHours);
+
+                // 總認列時數
+                var totalHours = employeeRecords
                     .Sum(r => r.RecognizedHours);
 
                 csv.AppendLine(
-                    $"{employee.EmployeeNo}," +
-                    $"{employee.EmployeeName}," +
-                    $"{employee.Department?.DepartmentName ?? "未設定部門"}," +
-                    $"{totalHours:0.##}");
+                     $"{employee.EmployeeNo}," +
+                     $"{employee.EmployeeName}," +
+                     $"{employee.Department?.DepartmentName ?? "未設定部門"}," +
+                     $"{requiredHours:0.##}," +
+                     $"{electiveHours:0.##}," +
+                     $"{totalHours:0.##}");
             }
 
             // 7. 產生 CSV 檔案
