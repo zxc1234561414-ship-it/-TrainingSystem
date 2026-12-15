@@ -435,6 +435,7 @@ namespace TrainingSystem.Controllers
          // 9. 更新允許修改的課程欄位
          existingCourse.CourseName = trainingCourse.CourseName;
          existingCourse.Description = trainingCourse.Description;
+         existingCourse.Note = trainingCourse.Note;
          existingCourse.CourseDate = trainingCourse.CourseDate;
          existingCourse.StartTime = trainingCourse.StartTime;
          existingCourse.EndTime = trainingCourse.EndTime;

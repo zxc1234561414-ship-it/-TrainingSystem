@@ -177,6 +177,7 @@ namespace TrainingSystem.Controllers
                     CourseId = c.CourseId,
                     CourseName = c.CourseName,
                     Description = c.Description,
+                    Note = c.Note,
                     CourseDate = c.CourseDate,
                     StartTime = c.StartTime,
                     EndTime = c.EndTime,

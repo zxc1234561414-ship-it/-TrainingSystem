@@ -29,6 +29,21 @@
                   class="form-control"></textarea>
     </div>
 
+    <!-- 課程備註 -->
+    <div class="mb-3">
+        <label asp-for="TrainingCourse.Note" class="form-label">
+            課程備註（選填）
+        </label>
+
+        <textarea asp-for="TrainingCourse.Note"
+                  class="form-control"
+                  rows="3"
+                  placeholder="請輸入課程備註"></textarea>
+
+        <span asp-validation-for="TrainingCourse.Note"
+              class="text-danger"></span>
+    </div>
+
 
     <div class="mb-3">
         <label asp-for="TrainingCourse.CourseDate" class="form-label">

@@ -21,7 +21,10 @@
                     </h5>
 
                     <p class="card-text">
-                        @course.Description
+                        <strong>課程說明：</strong>
+                        <span class="course-description">
+                            @course.Description
+                        </span>
                     </p>
 
                     <p>
@@ -72,3 +75,12 @@
     }
 
 </div>
+<style>
+    .course-description {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+</style>

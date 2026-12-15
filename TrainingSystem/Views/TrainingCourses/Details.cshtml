@@ -25,6 +25,13 @@
         <dd class="col-sm-9">
             @Model.Description
         </dd>
+        @if (!string.IsNullOrWhiteSpace(Model.Note))
+        {
+            <dt class="col-sm-3">
+                課程備註
+            </dt>
+            <dd class="col-sm-9" style="white-space: pre-line;">@Model.Note.Trim()</dd>
+        }
 
         <dt class="col-sm-3">
             課程日期

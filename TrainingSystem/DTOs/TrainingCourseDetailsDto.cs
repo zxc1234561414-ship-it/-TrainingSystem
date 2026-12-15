@@ -8,6 +8,8 @@
 
         public string? Description { get; set; }
 
+        public string? Note { get; set; }
+
         public DateOnly CourseDate { get; set; }
 
         public TimeOnly StartTime { get; set; }

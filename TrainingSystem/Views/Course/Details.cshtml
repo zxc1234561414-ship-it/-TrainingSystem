@@ -25,6 +25,14 @@
             @Model.CourseDate.ToString("yyyy/MM/dd")
         </p>
 
+        @if (!string.IsNullOrWhiteSpace(Model.Note))
+        {
+            <p class="mb-3">
+                <strong>課程備註：</strong>
+                <span style="white-space: pre-line;">@Model.Note.Trim()</span>
+            </p>
+        }
+
         <p>
             <strong>上課時間：</strong>
             @Model.StartTime.ToString("HH:mm")
